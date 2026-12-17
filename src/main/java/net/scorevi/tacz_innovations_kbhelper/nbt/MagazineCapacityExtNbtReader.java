@@ -12,6 +12,7 @@ public final class MagazineCapacityExtNbtReader {
     private static final String EXT_KEY = "Ext";
     private static final String VERSION_KEY = "Version";
     private static final String MAGAZINE_CAPACITY_PERCENT_KEY = "MagazineCapacityPercent";
+    private static final String MAGAZINE_CAPACITY_TIER_KEY = "MagazineCapacityTier";
 
     private MagazineCapacityExtNbtReader() {
     }
@@ -30,7 +31,8 @@ public final class MagazineCapacityExtNbtReader {
         }
         Integer version = readInteger(ext, VERSION_KEY);
         Double capacityPercent = readFiniteDouble(ext, MAGAZINE_CAPACITY_PERCENT_KEY);
-        return MagazineCapacityExtParser.parse(version, capacityPercent, maxPercentCap);
+        Integer capacityTier = readInteger(ext, MAGAZINE_CAPACITY_TIER_KEY);
+        return MagazineCapacityExtParser.parse(version, capacityPercent, capacityTier, maxPercentCap);
     }
 
     private static Integer readInteger(CompoundTag compound, String key) {

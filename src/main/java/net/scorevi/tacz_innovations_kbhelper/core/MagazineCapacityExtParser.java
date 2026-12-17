@@ -8,19 +8,29 @@ public final class MagazineCapacityExtParser {
     }
 
     public static MagazineCapacityExt parse(Integer version, Double capacityPercent, double maxPercentCap) {
+        return parse(version, capacityPercent, null, maxPercentCap);
+    }
+
+    public static MagazineCapacityExt parse(Integer version, Double capacityPercent, Integer capacityTier,
+                                            double maxPercentCap) {
         if (version == null || version != SUPPORTED_VERSION) {
             return MagazineCapacityExt.NONE;
         }
-        if (capacityPercent == null || !Double.isFinite(capacityPercent) || capacityPercent <= 0.0) {
+        Double clampedPercent = null;
+        if (capacityPercent != null && Double.isFinite(capacityPercent) && capacityPercent > 0.0
+                && Double.isFinite(maxPercentCap) && maxPercentCap > 0.0) {
+            double clamped = Math.min(capacityPercent, maxPercentCap);
+            if (Double.isFinite(clamped) && clamped > 0.0) {
+                clampedPercent = clamped;
+            }
+        }
+        Integer validTier = null;
+        if (capacityTier != null && capacityTier >= 1 && capacityTier <= MagazineTierResolver.MAX_NATIVE_TIER) {
+            validTier = capacityTier;
+        }
+        if (clampedPercent == null && validTier == null) {
             return MagazineCapacityExt.NONE;
         }
-        if (!Double.isFinite(maxPercentCap) || maxPercentCap <= 0.0) {
-            return MagazineCapacityExt.NONE;
-        }
-        double clamped = Math.min(capacityPercent, maxPercentCap);
-        if (clamped <= 0.0 || !Double.isFinite(clamped)) {
-            return MagazineCapacityExt.NONE;
-        }
-        return new MagazineCapacityExt(SUPPORTED_VERSION, clamped);
+        return new MagazineCapacityExt(SUPPORTED_VERSION, clampedPercent, validTier);
     }
 }

@@ -12,6 +12,7 @@ import net.scorevi.tacz_innovations_kbhelper.core.AmmoCapacityResolver;
 import net.scorevi.tacz_innovations_kbhelper.core.KitbashExt;
 import net.scorevi.tacz_innovations_kbhelper.core.MagazineCapacityEligibility;
 import net.scorevi.tacz_innovations_kbhelper.core.MagazineCapacityExt;
+import net.scorevi.tacz_innovations_kbhelper.core.MagazineTierResolver;
 import net.scorevi.tacz_innovations_kbhelper.nbt.KitbashExtNbtReader;
 import net.scorevi.tacz_innovations_kbhelper.nbt.MagazineCapacityExtNbtReader;
 import org.spongepowered.asm.mixin.Mixin;
@@ -66,5 +67,50 @@ public abstract class AttachmentDataUtilsMixin {
         }
         return AmmoCapacityResolver.resolveCombined(original, gunExt, gunBonusEnabled,
                 magazineExt, magazineBonusEnabled, maxBonusCap, maxMagazinePercent);
+    }
+
+    @ModifyReturnValue(
+            method = "getMagExtendLevel(Lnet/minecraft/world/item/ItemStack;Lcom/tacz/guns/resource/pojo/data/gun/GunData;)I",
+            at = @At("RETURN"),
+            remap = false,
+            require = 0,
+            expect = 1
+    )
+    private static int taczInnovationsKbHelper$applyMagazineTierOverride(int original, ItemStack gunItem, GunData gunData) {
+        try {
+            if (gunItem == null || gunData == null) {
+                return original;
+            }
+            if (!Config.isMagazineTierOverrideEnabled() || !Config.isMagazineCapacityBonusEnabled()
+                    || Config.getMaxAmmoCapacityBonus() <= 0) {
+                return original;
+            }
+            int[] extendedMagAmmoAmount = gunData.getExtendedMagAmmoAmount();
+            if (extendedMagAmmoAmount == null || extendedMagAmmoAmount.length == 0) {
+                return original;
+            }
+            IGun iGun = IGun.getIGunOrNull(gunItem);
+            if (iGun == null) {
+                return original;
+            }
+            boolean isInfinite = gunData.getReloadData() != null && gunData.getReloadData().isInfinite();
+            if (iGun.useInventoryAmmo(gunItem) || isInfinite || iGun.useDummyAmmo(gunItem)) {
+                return original;
+            }
+            CompoundTag attachmentCustom = iGun.getAttachmentTag(gunItem, AttachmentType.EXTENDED_MAG);
+            if (attachmentCustom == null) {
+                return original;
+            }
+            MagazineCapacityExt ext = MagazineCapacityExtNbtReader.read(attachmentCustom,
+                    Config.getMaxMagazineCapacityBonusPercent());
+            Integer parsedTier = ext.capacityTier();
+            if (parsedTier == null) {
+                return original;
+            }
+            return MagazineTierResolver.resolve(original, parsedTier,
+                    Config.getMaxMagazineTierOverride(), extendedMagAmmoAmount.length);
+        } catch (Throwable t) {
+            return original;
+        }
     }
 }

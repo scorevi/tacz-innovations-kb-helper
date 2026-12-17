@@ -126,4 +126,67 @@ class MagazineCapacityExtParserTest {
                 .anyMatch(m -> m.getName().startsWith("set") && m.getParameterCount() > 0);
         assertFalse(hasSetter, "MagazineCapacityExt must not expose setters");
     }
+
+    @Test
+    void tierOnlyParsesWithoutPercent() {
+        MagazineCapacityExt parsed = MagazineCapacityExtParser.parse(1, null, 2, 1.0);
+        assertEquals(1, parsed.version());
+        assertNull(parsed.capacityPercent());
+        assertEquals(2, parsed.capacityTier());
+        assertFalse(parsed.isPassThrough());
+        assertFalse(parsed.hasCapacityPercent());
+        assertTrue(parsed.hasCapacityTier());
+    }
+
+    @Test
+    void tierParsesWhenPercentIsZeroOrInvalid() {
+        assertEquals(2, MagazineCapacityExtParser.parse(1, 0.0, 2, 1.0).capacityTier());
+        assertEquals(2, MagazineCapacityExtParser.parse(1, Double.NaN, 2, 1.0).capacityTier());
+        assertEquals(2, MagazineCapacityExtParser.parse(1, -0.1, 2, 1.0).capacityTier());
+    }
+
+    @Test
+    void tierParsesWhenPercentCapIsZero() {
+        MagazineCapacityExt parsed = MagazineCapacityExtParser.parse(1, 0.15, 2, 0.0);
+        assertEquals(2, parsed.capacityTier());
+        assertNull(parsed.capacityPercent());
+    }
+
+    @Test
+    void tierAndPercentParseTogether() {
+        MagazineCapacityExt parsed = MagazineCapacityExtParser.parse(1, 0.15, 3, 1.0);
+        assertEquals(0.15, parsed.capacityPercent());
+        assertEquals(3, parsed.capacityTier());
+        assertFalse(parsed.isPassThrough());
+    }
+
+    @Test
+    void tierMinusOneIsIgnoredButPercentStillParses() {
+        MagazineCapacityExt parsed = MagazineCapacityExtParser.parse(1, 0.15, -1, 1.0);
+        assertEquals(0.15, parsed.capacityPercent());
+        assertNull(parsed.capacityTier());
+    }
+
+    @Test
+    void tierZeroIsIgnored() {
+        assertSame(MagazineCapacityExt.NONE, MagazineCapacityExtParser.parse(1, null, 0, 1.0));
+        MagazineCapacityExt parsed = MagazineCapacityExtParser.parse(1, 0.15, 0, 1.0);
+        assertEquals(0.15, parsed.capacityPercent());
+        assertNull(parsed.capacityTier());
+    }
+
+    @Test
+    void tierFourIsIgnored() {
+        assertSame(MagazineCapacityExt.NONE, MagazineCapacityExtParser.parse(1, null, 4, 1.0));
+        MagazineCapacityExt parsed = MagazineCapacityExtParser.parse(1, 0.15, 4, 1.0);
+        assertEquals(0.15, parsed.capacityPercent());
+        assertNull(parsed.capacityTier());
+    }
+
+    @Test
+    void versionMismatchIgnoresTierAndPercent() {
+        assertSame(MagazineCapacityExt.NONE, MagazineCapacityExtParser.parse(null, 0.15, 2, 1.0));
+        assertSame(MagazineCapacityExt.NONE, MagazineCapacityExtParser.parse(0, 0.15, 2, 1.0));
+        assertSame(MagazineCapacityExt.NONE, MagazineCapacityExtParser.parse(2, 0.15, 2, 1.0));
+    }
 }
