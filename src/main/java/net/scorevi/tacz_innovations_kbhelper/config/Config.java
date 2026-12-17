@@ -6,9 +6,13 @@ public final class Config {
 
     public static final String ENABLE_AMMO_CAPACITY_BONUS_KEY = "enableAmmoCapacityBonus";
     public static final String MAX_AMMO_CAPACITY_BONUS_KEY = "maxAmmoCapacityBonus";
+    public static final String ENABLE_MAGAZINE_CAPACITY_BONUS_KEY = "enableMagazineCapacityBonus";
+    public static final String MAX_MAGAZINE_CAPACITY_BONUS_PERCENT_KEY = "maxMagazineCapacityBonusPercent";
 
     public static final ModConfigSpec.BooleanValue ENABLE_AMMO_CAPACITY_BONUS;
     public static final ModConfigSpec.IntValue MAX_AMMO_CAPACITY_BONUS;
+    public static final ModConfigSpec.BooleanValue ENABLE_MAGAZINE_CAPACITY_BONUS;
+    public static final ModConfigSpec.DoubleValue MAX_MAGAZINE_CAPACITY_BONUS_PERCENT;
     public static final ModConfigSpec SPEC;
 
     static {
@@ -19,8 +23,16 @@ public final class Config {
                 .define(ENABLE_AMMO_CAPACITY_BONUS_KEY, true);
         MAX_AMMO_CAPACITY_BONUS = builder
                 .comment("Maximum AmmoCapacityBonus applied to a single gun. Values above this are clamped.")
-                .comment("Set to 0 to disable the bonus effect. Conservative default is 64; allowed range is 0..10000.")
-                .defineInRange(MAX_AMMO_CAPACITY_BONUS_KEY, 64, 0, 10000);
+                .comment("Set to 0 to disable the bonus effect. Conservative default is 100; allowed range is 0..10000.")
+                .defineInRange(MAX_AMMO_CAPACITY_BONUS_KEY, 100, 0, 10000);
+        ENABLE_MAGAZINE_CAPACITY_BONUS = builder
+                .comment("Enables the read-only Kitbash.Ext MagazineCapacityPercent effect on compatible magazine attachments.")
+                .comment("When disabled, magazine capacity scaling is not applied.")
+                .define(ENABLE_MAGAZINE_CAPACITY_BONUS_KEY, true);
+        MAX_MAGAZINE_CAPACITY_BONUS_PERCENT = builder
+                .comment("Maximum MagazineCapacityPercent accepted from a magazine attachment (0.15 = +15%).")
+                .comment("Set to 0 to disable magazine capacity scaling. Allowed range is 0.0..10.0; default is 1.0 (100%).")
+                .defineInRange(MAX_MAGAZINE_CAPACITY_BONUS_PERCENT_KEY, 1.0, 0.0, 10.0);
         SPEC = builder.build();
     }
 
@@ -39,5 +51,19 @@ public final class Config {
             return 0;
         }
         return MAX_AMMO_CAPACITY_BONUS.get();
+    }
+
+    public static boolean isMagazineCapacityBonusEnabled() {
+        if (SPEC == null || !SPEC.isLoaded()) {
+            return false;
+        }
+        return ENABLE_MAGAZINE_CAPACITY_BONUS.get();
+    }
+
+    public static double getMaxMagazineCapacityBonusPercent() {
+        if (SPEC == null || !SPEC.isLoaded()) {
+            return 0.0;
+        }
+        return MAX_MAGAZINE_CAPACITY_BONUS_PERCENT.get();
     }
 }

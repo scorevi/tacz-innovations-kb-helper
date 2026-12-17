@@ -27,4 +27,52 @@ public final class AmmoCapacityResolver {
         long sum = (long) baseWithAttachments + (long) clampedBonus;
         return sum >= Integer.MAX_VALUE ? Integer.MAX_VALUE : (int) sum;
     }
+
+    public static int resolveCombined(int baseWithAttachments, KitbashExt gunExt, boolean gunBonusEnabled,
+                                      MagazineCapacityExt magazineExt, boolean magazineBonusEnabled,
+                                      int maxTotalBonusCap, double maxMagazinePercentCap) {
+        if (baseWithAttachments <= 0) {
+            return baseWithAttachments;
+        }
+        if (maxTotalBonusCap <= 0) {
+            return baseWithAttachments;
+        }
+        if (!gunBonusEnabled && !magazineBonusEnabled) {
+            return baseWithAttachments;
+        }
+        long roundCap = maxTotalBonusCap;
+
+        long gunBonus = 0;
+        if (gunBonusEnabled && gunExt != null && gunExt.version() == KitbashExtParser.SUPPORTED_VERSION) {
+            Integer bonus = gunExt.ammoCapacityBonus();
+            if (bonus != null && bonus > 0) {
+                gunBonus = Math.min((long) bonus, roundCap);
+            }
+        }
+
+        long magazineBonus = 0;
+        if (magazineBonusEnabled && magazineExt != null
+                && magazineExt.version() == MagazineCapacityExtParser.SUPPORTED_VERSION
+                && Double.isFinite(maxMagazinePercentCap) && maxMagazinePercentCap > 0.0) {
+            Double percent = magazineExt.capacityPercent();
+            if (percent != null && Double.isFinite(percent) && percent > 0.0) {
+                double clampedPercent = Math.min(percent, maxMagazinePercentCap);
+                double rawBonus = baseWithAttachments * clampedPercent;
+                if (Double.isFinite(rawBonus) && rawBonus > 0.0) {
+                    if (rawBonus >= roundCap) {
+                        magazineBonus = roundCap;
+                    } else {
+                        magazineBonus = Math.min((long) Math.floor(rawBonus), roundCap);
+                    }
+                }
+            }
+        }
+
+        long totalBonus = Math.min(roundCap, gunBonus + magazineBonus);
+        if (totalBonus <= 0) {
+            return baseWithAttachments;
+        }
+        long sum = (long) baseWithAttachments + totalBonus;
+        return sum >= Integer.MAX_VALUE ? Integer.MAX_VALUE : (int) sum;
+    }
 }

@@ -4,9 +4,11 @@
   "package": "net.scorevi.tacz_innovations_kbhelper.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
-    "AttachmentDataUtilsMixin"
+    "AttachmentDataUtilsMixin",
+    "ModernKineticGunScriptAPIMixin"
   ],
   "client": [
+    "GunPropertyDiagramsMixin"
   ],
   "injectors": {
     "defaultRequire": 1
