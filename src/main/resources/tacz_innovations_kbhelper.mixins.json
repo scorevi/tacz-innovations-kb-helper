@@ -4,6 +4,7 @@
   "package": "net.scorevi.tacz_innovations_kbhelper.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "AttachmentDataUtilsMixin"
   ],
   "client": [
   ],

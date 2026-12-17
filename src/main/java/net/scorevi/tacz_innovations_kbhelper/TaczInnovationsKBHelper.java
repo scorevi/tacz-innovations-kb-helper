@@ -1,7 +1,12 @@
 package net.scorevi.tacz_innovations_kbhelper;
 
 import com.mojang.logging.LogUtils;
+import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.config.ModConfig;
+import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.scorevi.tacz_innovations_kbhelper.config.Config;
+import net.scorevi.tacz_innovations_kbhelper.util.AttachmentDataUtilsTargetCheck;
 import org.slf4j.Logger;
 
 // The value here should match an entry in the META-INF/neoforge.mods.toml file
@@ -13,7 +18,13 @@ public class TaczInnovationsKBHelper {
     private static final Logger LOGGER = LogUtils.getLogger();
 
     // The constructor for the mod class is the first code that is run when your mod is loaded.
-    public TaczInnovationsKBHelper() {
+    public TaczInnovationsKBHelper(ModContainer modContainer) {
+        modContainer.registerConfig(ModConfig.Type.SERVER, Config.SPEC);
+        modContainer.getEventBus().addListener(FMLCommonSetupEvent.class, this::onCommonSetup);
         LOGGER.info("TaCZ Innovations KB Helper initializing");
+    }
+
+    private void onCommonSetup(FMLCommonSetupEvent event) {
+        event.enqueueWork(() -> AttachmentDataUtilsTargetCheck.verifyTarget(LOGGER));
     }
 }
