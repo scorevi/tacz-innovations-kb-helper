@@ -7,9 +7,6 @@
     "AttachmentDataUtilsMixin",
     "ModernKineticGunScriptAPIMixin"
   ],
-  "client": [
-    "GunPropertyDiagramsMixin"
-  ],
   "injectors": {
     "defaultRequire": 1
   },

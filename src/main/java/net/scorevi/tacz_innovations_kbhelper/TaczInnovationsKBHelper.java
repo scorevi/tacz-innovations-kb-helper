@@ -7,7 +7,6 @@ import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.scorevi.tacz_innovations_kbhelper.config.Config;
 import net.scorevi.tacz_innovations_kbhelper.util.AttachmentDataUtilsTargetCheck;
-import net.scorevi.tacz_innovations_kbhelper.util.GunPropertyDiagramsTargetCheck;
 import net.scorevi.tacz_innovations_kbhelper.util.ReloadSafetyTargetCheck;
 import org.slf4j.Logger;
 
@@ -30,7 +29,6 @@ public class TaczInnovationsKBHelper {
         event.enqueueWork(() -> {
             AttachmentDataUtilsTargetCheck.verifyTarget(LOGGER);
             ReloadSafetyTargetCheck.verifyTarget(LOGGER);
-            GunPropertyDiagramsTargetCheck.verifyTarget(LOGGER);
         });
     }
 }
