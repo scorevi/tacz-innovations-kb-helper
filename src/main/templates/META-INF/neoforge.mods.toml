@@ -80,13 +80,12 @@ side = "BOTH"
 #[features."${mod_id}"]
 #openGLVersion="[3.2,)"
 
-# TODO: pin TaCZ modId/version after inspecting downloaded jar
-# The TaCZ (Timeless and Classics Zero) dependency is declared in build.gradle via CurseMaven
-# (curse.maven:timeless-and-classics-zero-1028108:10115790). Once the jar has been inspected,
-# add a [dependencies."${mod_id}"] block here with the verified modId and versionRange, e.g.:
-# [[dependencies."${mod_id}"]]
-# modId = "<pin after inspecting jar>"
-# type = "required"
-# versionRange = "<pin after inspecting jar>"
-# ordering = "AFTER"
-# side = "BOTH"
+# TaCZ (Timeless and Classics Zero) - exact metadata read from the downloaded jar
+# (META-INF/neoforge.mods.toml: modId = "tacz", version = "1.2.0-hotfix2").
+# Strict range pins the exact tested build only.
+[[dependencies."${mod_id}"]]
+modId = "tacz"
+type = "required"
+versionRange = "[1.2.0-hotfix2]"
+ordering = "AFTER"
+side = "BOTH"
