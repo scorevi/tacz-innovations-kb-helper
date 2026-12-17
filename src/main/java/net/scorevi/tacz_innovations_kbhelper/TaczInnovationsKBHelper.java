@@ -1,7 +1,6 @@
 package net.scorevi.tacz_innovations_kbhelper;
 
 import com.mojang.logging.LogUtils;
-import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import org.slf4j.Logger;
 
@@ -14,8 +13,7 @@ public class TaczInnovationsKBHelper {
     private static final Logger LOGGER = LogUtils.getLogger();
 
     // The constructor for the mod class is the first code that is run when your mod is loaded.
-    // FML will recognize some parameter types like IEventBus or ModContainer and pass them in automatically.
-    public TaczInnovationsKBHelper(IEventBus modEventBus) {
+    public TaczInnovationsKBHelper() {
         LOGGER.info("TaCZ Innovations KB Helper initializing");
     }
 }

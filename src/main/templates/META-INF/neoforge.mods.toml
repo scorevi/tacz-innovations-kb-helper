@@ -48,6 +48,7 @@ config = "${mod_id}.mixins.json"
 # A dependency - use the . to indicate dependency for a specific modid. Dependencies are optional.
 [[dependencies."${mod_id}"]] #optional
 # the modid of the dependency
+#noinspection TomlUnresolvedReference
 modId = "neoforge" #mandatory
 # The type of the dependency. Can be one of "required", "optional", "incompatible" or "discouraged" (case insensitive).
 # 'required' requires the mod to exist, 'optional' does not
@@ -65,6 +66,7 @@ ordering = "NONE"
 side = "BOTH"
 # Here's another dependency
 [[dependencies."${mod_id}"]]
+#noinspection TomlUnresolvedReference
 modId = "minecraft"
 type = "required"
 # This version range declares a minimum of the current minecraft version up to but not including the next major version
