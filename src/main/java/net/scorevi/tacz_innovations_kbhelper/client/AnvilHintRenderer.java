@@ -30,12 +30,14 @@ public final class AnvilHintRenderer {
             if (!(event.getContainerScreen() instanceof AnvilScreen screen)) {
                 return;
             }
+            if (!(screen.getMenu() instanceof AnvilMenu menu)) {
+                return;
+            }
             Minecraft minecraft = Minecraft.getInstance();
             LocalPlayer player = minecraft.player;
             if (player == null) {
                 return;
             }
-            AnvilMenu menu = screen.getMenu();
             AnvilHintStore.Hint hint = AnvilHintStore.getHint(player.getUUID(), menu.containerId);
             if (hint == null) {
                 return;
