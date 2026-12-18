@@ -5,7 +5,14 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "AttachmentDataUtilsMixin",
-    "ModernKineticGunScriptAPIMixin"
+    "ModernKineticGunScriptAPIMixin",
+    "LivingEntityAimMixin",
+    "LivingEntityDrawGunMixin",
+    "ModernKineticGunItemMixin"
+  ],
+  "client": [
+    "client.GunPropertyDiagramsMixin",
+    "client.GunItemRendererWrapperMixin"
   ],
   "injectors": {
     "defaultRequire": 1
