@@ -41,6 +41,7 @@ public final class AnvilHintRenderer {
                 return;
             }
             if (!menu.getSlot(AnvilMenu.INPUT_SLOT).hasItem()
+                    || !menu.getSlot(AnvilMenu.ADDITIONAL_SLOT).hasItem()
                     || menu.getSlot(AnvilMenu.RESULT_SLOT).hasItem()) {
                 return;
             }
