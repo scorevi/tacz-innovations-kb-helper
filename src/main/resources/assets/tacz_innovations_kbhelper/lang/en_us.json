@@ -1,0 +1,12 @@
+{
+  "kbhelper.anvil_hint.native_part_use_refit": "Use the Refit Table for native parts",
+  "kbhelper.anvil_hint.slot_type_not_supported": "This gun has no slot for that part",
+  "kbhelper.anvil_hint.upgrade_locked_only": "Only welded parts can be upgraded here",
+  "kbhelper.anvil_hint.slot_ambiguous": "Slot conflict — remove the part first",
+  "kbhelper.anvil_hint.donor_locked": "Donor part is already locked",
+  "kbhelper.anvil_hint.donor_no_gain": "Donor adds no usable stats",
+  "kbhelper.anvil_hint.attachment_cap_reached": "Part reached its fusion cap",
+  "kbhelper.anvil_hint.gun_cap_reached": "Gun fusion cap reached",
+  "kbhelper.anvil_hint.companion_disabled": "Feature disabled in companion config",
+  "kbhelper.anvil_hint.incompatible_pair": "These items can't be combined here"
+}

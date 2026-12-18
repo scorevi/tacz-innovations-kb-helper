@@ -7,6 +7,8 @@ import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.scorevi.tacz_innovations_kbhelper.config.Config;
 import net.scorevi.tacz_innovations_kbhelper.util.AttachmentDataUtilsTargetCheck;
+import net.scorevi.tacz_innovations_kbhelper.util.ImmutableStatTargetCheck;
+import net.scorevi.tacz_innovations_kbhelper.util.ReloadSafetyTargetCheck;
 import org.slf4j.Logger;
 
 // The value here should match an entry in the META-INF/neoforge.mods.toml file
@@ -25,6 +27,10 @@ public class TaczInnovationsKBHelper {
     }
 
     private void onCommonSetup(FMLCommonSetupEvent event) {
-        event.enqueueWork(() -> AttachmentDataUtilsTargetCheck.verifyTarget(LOGGER));
+        event.enqueueWork(() -> {
+            AttachmentDataUtilsTargetCheck.verifyTarget(LOGGER);
+            ReloadSafetyTargetCheck.verifyTarget(LOGGER);
+            ImmutableStatTargetCheck.verifyTargets(LOGGER);
+        });
     }
 }
