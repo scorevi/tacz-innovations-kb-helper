@@ -38,6 +38,7 @@ public final class WildcardContainerInjector {
     private static long lastErrorLog = 0L;
     private static final Map<LootTable, ResourceLocation> TABLE_IDS = Collections.synchronizedMap(new WeakHashMap<>());
     private static final Set<String> TOUCHED_TABLES = ConcurrentHashMap.newKeySet();
+    private static final Set<String> STATIC_COVERED_TABLES = ConcurrentHashMap.newKeySet();
     private static final AtomicLong CONTAINER_FILLS = new AtomicLong();
     private static final AtomicLong INJECTIONS = new AtomicLong();
 
@@ -79,6 +80,14 @@ public final class WildcardContainerInjector {
         }
     }
 
+    public static void setCoveredTables(java.util.Collection<String> tableIds) {
+        STATIC_COVERED_TABLES.clear();
+        if (tableIds == null) return;
+        for (String id : tableIds) {
+            if (id != null && !id.isEmpty()) STATIC_COVERED_TABLES.add(id);
+        }
+    }
+
     public static void inject(LootTable sourceTable, Container container, LootParams params) {
         try {
             if (container == null || params == null) return;
@@ -86,9 +95,14 @@ public final class WildcardContainerInjector {
             if (!isContainerBlockEntity(blockEntity)) return;
 
             CONTAINER_FILLS.incrementAndGet();
+            ResourceLocation tableId = null;
             try {
-                ResourceLocation tableId = sourceTable != null ? TABLE_IDS.get(sourceTable) : null;
-                if (tableId != null) TOUCHED_TABLES.add(tableId.toString());
+                tableId = sourceTable != null ? TABLE_IDS.get(sourceTable) : null;
+                if (tableId != null) {
+                    String idText = tableId.toString();
+                    TOUCHED_TABLES.add(idText);
+                    if (STATIC_COVERED_TABLES.contains(idText)) return;
+                }
             } catch (Throwable ignored) {
             }
 
