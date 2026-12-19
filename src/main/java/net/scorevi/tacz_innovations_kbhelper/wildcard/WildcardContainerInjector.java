@@ -19,8 +19,15 @@ import net.minecraft.world.phys.Vec3;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.WeakHashMap;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.concurrent.atomic.AtomicLong;
 
 public final class WildcardContainerInjector {
     private static final Logger LOGGER = LoggerFactory.getLogger("tacz_innovations_kbhelper");
@@ -29,8 +36,37 @@ public final class WildcardContainerInjector {
     private static final String[] CONTAINER_KEYWORDS = {"chest", "barrel", "crate", "shulker", "stash", "supply"};
     private static volatile double dropChance = 0.10d;
     private static long lastErrorLog = 0L;
+    private static final Map<LootTable, ResourceLocation> TABLE_IDS = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final Set<String> TOUCHED_TABLES = ConcurrentHashMap.newKeySet();
+    private static final AtomicLong CONTAINER_FILLS = new AtomicLong();
+    private static final AtomicLong INJECTIONS = new AtomicLong();
 
     private WildcardContainerInjector() {
+    }
+
+    public static void rememberLootTableKey(LootTable table, ResourceKey<LootTable> key) {
+        try {
+            if (table != null && key != null) TABLE_IDS.put(table, key.location());
+        } catch (Throwable ignored) {
+        }
+    }
+
+    public static int getTouchedTableCount() {
+        return TOUCHED_TABLES.size();
+    }
+
+    public static List<String> getTouchedTables() {
+        List<String> out = new ArrayList<>(TOUCHED_TABLES);
+        Collections.sort(out);
+        return out;
+    }
+
+    public static long getContainerFillCount() {
+        return CONTAINER_FILLS.get();
+    }
+
+    public static long getInjectionCount() {
+        return INJECTIONS.get();
     }
 
     public static boolean isAvailable() {
@@ -43,11 +79,18 @@ public final class WildcardContainerInjector {
         }
     }
 
-    public static void inject(Container container, LootParams params) {
+    public static void inject(LootTable sourceTable, Container container, LootParams params) {
         try {
             if (container == null || params == null) return;
             if (!(container instanceof BlockEntity blockEntity)) return;
             if (!isContainerBlockEntity(blockEntity)) return;
+
+            CONTAINER_FILLS.incrementAndGet();
+            try {
+                ResourceLocation tableId = sourceTable != null ? TABLE_IDS.get(sourceTable) : null;
+                if (tableId != null) TOUCHED_TABLES.add(tableId.toString());
+            } catch (Throwable ignored) {
+            }
 
             double chance = dropChance;
             if (chance <= 0.0d) return;
@@ -60,6 +103,7 @@ public final class WildcardContainerInjector {
 
             List<ItemStack> generated = table.getRandomItems(params, level.getRandom().nextLong());
             if (generated == null || generated.isEmpty()) return;
+            INJECTIONS.incrementAndGet();
 
             for (ItemStack stack : generated) {
                 if (stack == null || stack.isEmpty()) continue;

@@ -21,6 +21,6 @@ public abstract class LootTableWildcardMixin {
             expect = 1
     )
     private void taczInnovationsKbHelper$injectWildcardLoot(Container container, LootParams params, long seed, CallbackInfo ci) {
-        WildcardContainerInjector.inject(container, params);
+        WildcardContainerInjector.inject((LootTable) (Object) this, container, params);
     }
 }

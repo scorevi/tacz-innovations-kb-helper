@@ -1,24 +1,25 @@
-{
-  "required": true,
-  "minVersion": "0.8",
-  "package": "net.scorevi.tacz_innovations_kbhelper.mixin",
-  "compatibilityLevel": "JAVA_21",
-  "mixins": [
-    "AttachmentDataUtilsMixin",
-    "ModernKineticGunScriptAPIMixin",
-    "LivingEntityAimMixin",
-    "LivingEntityDrawGunMixin",
-    "ModernKineticGunItemMixin",
-    "LootTableWildcardMixin"
-  ],
-  "client": [
-    "client.GunPropertyDiagramsMixin",
-    "client.GunItemRendererWrapperMixin"
-  ],
-  "injectors": {
-    "defaultRequire": 1
-  },
-  "overwrites": {
-    "requireAnnotations": true
-  }
+﻿{
+    "required":  true,
+    "minVersion":  "0.8",
+    "package":  "net.scorevi.tacz_innovations_kbhelper.mixin",
+    "compatibilityLevel":  "JAVA_21",
+    "mixins":  [
+                   "AttachmentDataUtilsMixin",
+                   "ModernKineticGunScriptAPIMixin",
+                   "LivingEntityAimMixin",
+                   "LivingEntityDrawGunMixin",
+                   "ModernKineticGunItemMixin",
+                   "LootTableWildcardMixin",
+                   "LootTableIdHolderMixin"
+               ],
+    "client":  [
+                   "client.GunPropertyDiagramsMixin",
+                   "client.GunItemRendererWrapperMixin"
+               ],
+    "injectors":  {
+                      "defaultRequire":  1
+                  },
+    "overwrites":  {
+                       "requireAnnotations":  true
+                   }
 }
