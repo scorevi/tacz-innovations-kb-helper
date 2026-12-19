@@ -8,7 +8,8 @@
     "ModernKineticGunScriptAPIMixin",
     "LivingEntityAimMixin",
     "LivingEntityDrawGunMixin",
-    "ModernKineticGunItemMixin"
+    "ModernKineticGunItemMixin",
+    "LootTableWildcardMixin"
   ],
   "client": [
     "client.GunPropertyDiagramsMixin",

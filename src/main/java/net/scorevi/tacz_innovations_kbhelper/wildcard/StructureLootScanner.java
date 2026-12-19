@@ -15,7 +15,14 @@ import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+
 import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -37,13 +44,19 @@ public final class StructureLootScanner {
 
     public static List<String> scan(ResourceManager resourceManager) {
         if (resourceManager == null) return null;
-        Map<ResourceLocation, Resource> resources;
+        Map<ResourceLocation, Resource> templateResources;
+        Map<ResourceLocation, Resource> worldgenResources;
         try {
-            resources = resourceManager.listResources("structure", rl -> rl.getPath().endsWith(".nbt"));
+            templateResources = resourceManager.listResources("structure", rl -> rl.getPath().endsWith(".nbt"));
         } catch (Throwable t) {
             return null;
         }
-        if (resources.isEmpty()) return Collections.emptyList();
+        try {
+            worldgenResources = resourceManager.listResources("worldgen", rl -> rl.getPath().endsWith(".json"));
+        } catch (Throwable t) {
+            worldgenResources = Collections.emptyMap();
+        }
+        if (templateResources.isEmpty() && worldgenResources.isEmpty()) return Collections.emptyList();
 
         Set<String> tables = ConcurrentHashMap.newKeySet();
         AtomicInteger failed = new AtomicInteger();
@@ -54,11 +67,21 @@ public final class StructureLootScanner {
             return thread;
         });
         try {
-            for (Resource resource : resources.values()) {
+            for (Resource resource : templateResources.values()) {
                 pool.execute(() -> {
                     try (InputStream in = resource.open()) {
                         CompoundTag root = NbtIo.readCompressed(in, NbtAccounter.unlimitedHeap());
-                        extract(root, tables);
+                        extractTemplate(root, tables);
+                    } catch (Throwable t) {
+                        failed.incrementAndGet();
+                    }
+                });
+            }
+            for (Resource resource : worldgenResources.values()) {
+                pool.execute(() -> {
+                    try (InputStream in = resource.open()) {
+                        JsonElement root = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8));
+                        extractWorldgenJson(root, tables);
                     } catch (Throwable t) {
                         failed.incrementAndGet();
                     }
@@ -77,7 +100,7 @@ public final class StructureLootScanner {
         return result;
     }
 
-    private static void extract(CompoundTag root, Set<String> out) {
+    private static void extractTemplate(CompoundTag root, Set<String> out) {
         if (root == null) return;
         List<List<String>> palettes = new ArrayList<>();
         ListTag palettesTag = root.getList("palettes", 9);
@@ -108,6 +131,84 @@ public final class StructureLootScanner {
                 }
             }
         }
+    }
+
+    private static void extractWorldgenJson(JsonElement element, Set<String> out) {
+        if (element == null) return;
+        if (element.isJsonObject()) {
+            JsonObject obj = element.getAsJsonObject();
+            if (obj.has("block_entity_modifier") && obj.get("block_entity_modifier").isJsonObject()) {
+                JsonObject modifier = obj.getAsJsonObject("block_entity_modifier");
+                String type = getString(modifier, "type");
+                if (type != null && (type.equals("minecraft:append_loot") || type.endsWith(":append_loot"))) {
+                    String lootTable = getString(modifier, "loot_table");
+                    if (lootTable != null && !lootTable.isEmpty() && hasContainerBlockState(obj)) {
+                        out.add(normalizeLootTableId(lootTable));
+                    }
+                }
+            }
+            if (obj.has("loot_table_mapping") && obj.get("loot_table_mapping").isJsonObject()) {
+                for (Map.Entry<String, JsonElement> mapping : obj.getAsJsonObject("loot_table_mapping").entrySet()) {
+                    String key = mapping.getKey();
+                    if (key != null && !key.isEmpty()) out.add(normalizeLootTableId(key));
+                    if (mapping.getValue() != null && mapping.getValue().isJsonPrimitive()) {
+                        String value = mapping.getValue().getAsString();
+                        if (value != null && !value.isEmpty()) out.add(normalizeLootTableId(value));
+                    }
+                }
+            }
+            if (obj.has("loot_table")) {
+                String lootTable = getString(obj, "loot_table");
+                if (lootTable != null && !lootTable.isEmpty() && hasContainerBlockState(obj)) {
+                    out.add(normalizeLootTableId(lootTable));
+                }
+            }
+            for (Map.Entry<String, JsonElement> entry : obj.entrySet()) {
+                extractWorldgenJson(entry.getValue(), out);
+            }
+        } else if (element.isJsonArray()) {
+            JsonArray array = element.getAsJsonArray();
+            for (JsonElement child : array) {
+                extractWorldgenJson(child, out);
+            }
+        }
+    }
+
+    private static boolean hasContainerBlockState(JsonObject obj) {
+        for (String field : new String[]{"output_state", "loot_container", "block", "state"}) {
+            if (obj.has(field)) {
+                String name = findBlockStateName(obj.get(field));
+                if (name != null && isContainerBlock(name)) return true;
+            }
+        }
+        String directName = getString(obj, "Name");
+        return directName != null && isContainerBlock(directName);
+    }
+
+    private static String findBlockStateName(JsonElement element) {
+        if (element == null) return null;
+        if (element.isJsonObject()) {
+            JsonObject obj = element.getAsJsonObject();
+            if (obj.has("Name") && obj.get("Name").isJsonPrimitive()) return obj.get("Name").getAsString();
+            for (String field : new String[]{"state", "block", "loot_container", "output_state"}) {
+                if (obj.has(field)) {
+                    String name = findBlockStateName(obj.get(field));
+                    if (name != null) return name;
+                }
+            }
+        } else if (element.isJsonArray()) {
+            for (JsonElement child : element.getAsJsonArray()) {
+                String name = findBlockStateName(child);
+                if (name != null) return name;
+            }
+        }
+        return null;
+    }
+
+    private static String getString(JsonObject obj, String key) {
+        if (obj == null || !obj.has(key)) return null;
+        JsonElement value = obj.get(key);
+        return value != null && value.isJsonPrimitive() ? value.getAsString() : null;
     }
 
     private static List<String> readPaletteNames(ListTag paletteTag) {
