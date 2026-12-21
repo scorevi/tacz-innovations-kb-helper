@@ -1,0 +1,91 @@
+package net.scorevi.tacz_innovations_kbhelper.tiers;
+
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomData;
+import net.scorevi.tacz_innovations_kbhelper.config.Config;
+import net.scorevi.tacz_innovations_kbhelper.core.TierStatMath;
+
+/**
+ * Stateless bridge for the UF/PF tiered gun systems.
+ *
+ * <p>All methods are pure reads/computations: NBT reads use a copied tag, serials are deterministic
+ * FNV-1a hashes, and config values come from the reload-safe companion config. No mutable static
+ * state, registration path, or cache lives here, so script reloads cannot duplicate or stale it.</p>
+ */
+public final class GunTierDetector {
+
+    private static final String UF_KEY = "UF";
+    private static final String PF_KEY = "PF";
+    private static final String VERSION_KEY = "Version";
+
+    private GunTierDetector() {
+    }
+
+    public static boolean isUfGun(ItemStack stack) {
+        return hasTierCompound(stack, UF_KEY);
+    }
+
+    public static boolean isPfGun(ItemStack stack) {
+        return hasTierCompound(stack, PF_KEY);
+    }
+
+    public static String ufSerial(String gunId, String entryKey, String salt) {
+        return applyConfiguredPrefix(
+                TierStatMath.ufSerial(gunId, entryKey, salt),
+                Config.getUnfusedMarkerPrefix(),
+                TierStatMath.UF_PREFIX
+        );
+    }
+
+    public static String pfSerial(String gunId, String entryKey, String salt) {
+        return applyConfiguredPrefix(
+                TierStatMath.pfSerial(gunId, entryKey, salt),
+                Config.getPrefusedMarkerPrefix(),
+                TierStatMath.PF_PREFIX
+        );
+    }
+
+    private static String applyConfiguredPrefix(String serial, String configuredPrefix, String defaultPrefix) {
+        String prefix = configuredPrefix == null || configuredPrefix.isBlank() ? defaultPrefix : configuredPrefix;
+        String hex = serial.startsWith(defaultPrefix) ? serial.substring(defaultPrefix.length()) : serial;
+        return prefix + hex;
+    }
+
+    public static UFStatRecord ufBakedStats() {
+        return TierStatMath.clampUfBonus(Config.getUnfusedStatBonuses());
+    }
+
+    public static PFStatRecord pfBakedStats(String gunType, String caliber, String recipeValue) {
+        return TierStatMath.pfBakedStats(
+                gunType,
+                caliber,
+                recipeValue,
+                Config.getPrefusedStatTargets(),
+                Config.getPfStatCurve(),
+                TierStatMath.PF_BASE_FUSION_CAP,
+                Config.getPrefusedMaxFusionCap()
+        );
+    }
+
+    private static boolean hasTierCompound(ItemStack stack, String tierKey) {
+        if (stack == null || stack.isEmpty()) {
+            return false;
+        }
+        CustomData customData = stack.get(DataComponents.CUSTOM_DATA);
+        if (customData == null || customData.isEmpty()) {
+            return false;
+        }
+        CompoundTag root = customData.copyTag();
+        if (root == null || root.isEmpty()) {
+            return false;
+        }
+        Tag tierTag = root.get(tierKey);
+        if (!(tierTag instanceof CompoundTag compound)) {
+            return false;
+        }
+        return compound.contains(VERSION_KEY);
+    }
+}
