@@ -1,9 +1,6 @@
 package net.scorevi.tacz_innovations_kbhelper.config;
 
 import net.neoforged.neoforge.common.ModConfigSpec;
-import net.scorevi.tacz_innovations_kbhelper.tiers.PFStatRecord;
-import net.scorevi.tacz_innovations_kbhelper.tiers.PfStatCurve;
-import net.scorevi.tacz_innovations_kbhelper.tiers.UFStatRecord;
 
 public final class Config {
 
@@ -22,11 +19,8 @@ public final class Config {
     public static final String UNFUSED_ENABLED_KEY = "enabled";
     public static final String UNFUSED_MARKER_PREFIX_KEY = "markerPrefix";
     public static final String UNFUSED_NAME_SUFFIX_KEY = "nameSuffix";
-    public static final String UF_DAMAGE_KEY = "damage";
-    public static final String UF_ARMOR_IGNORE_KEY = "armorIgnore";
-    public static final String UF_HEADSHOT_KEY = "headshot";
-    public static final String UF_PIERCE_KEY = "pierce";
-    public static final String UF_AMMO_SPEED_KEY = "ammoSpeed";
+    public static final String UNFUSED_BONUS_PERCENT_MIN_KEY = "bonusPercentMin";
+    public static final String UNFUSED_BONUS_PERCENT_MAX_KEY = "bonusPercentMax";
 
     public static final String PREFUSED_ENABLED_KEY = "enabled";
     public static final String PREFUSED_CHANCE_KEY = "chance";
@@ -34,14 +28,8 @@ public final class Config {
     public static final String PREFUSED_NAME_SUFFIX_KEY = "nameSuffix";
     public static final String PREFUSED_MAX_FUSION_CAP_KEY = "maxFusionCap";
     public static final String PREFUSED_DRAGON_HEAD_XP_COST_KEY = "dragonHeadXpCost";
-    public static final String PF_TARGET_DAMAGE_KEY = "damage";
-    public static final String PF_TARGET_ARMOR_IGNORE_KEY = "armorIgnore";
-    public static final String PF_TARGET_HEADSHOT_KEY = "headshot";
-    public static final String PF_TARGET_PIERCE_KEY = "pierce";
-    public static final String PF_TARGET_AMMO_SPEED_KEY = "ammoSpeed";
-    public static final String PF_CURVE_BASE_CAP_SHARE_KEY = "baseCapShare";
-    public static final String PF_CURVE_EXPONENT_KEY = "exponent";
-    public static final String PF_CURVE_GUARANTEED_SHARE_KEY = "guaranteedShare";
+    public static final String PREFUSED_BONUS_PERCENT_MIN_KEY = "bonusPercentMin";
+    public static final String PREFUSED_BONUS_PERCENT_MAX_KEY = "bonusPercentMax";
 
     public static final ModConfigSpec.BooleanValue ENABLE_AMMO_CAPACITY_BONUS;
     public static final ModConfigSpec.IntValue MAX_AMMO_CAPACITY_BONUS;
@@ -58,11 +46,8 @@ public final class Config {
     public static final ModConfigSpec.BooleanValue UNFUSED_ENABLED;
     public static final ModConfigSpec.ConfigValue<String> UNFUSED_MARKER_PREFIX;
     public static final ModConfigSpec.ConfigValue<String> UNFUSED_NAME_SUFFIX;
-    public static final ModConfigSpec.DoubleValue UF_STAT_DAMAGE;
-    public static final ModConfigSpec.DoubleValue UF_STAT_ARMOR_IGNORE;
-    public static final ModConfigSpec.DoubleValue UF_STAT_HEADSHOT;
-    public static final ModConfigSpec.DoubleValue UF_STAT_PIERCE;
-    public static final ModConfigSpec.DoubleValue UF_STAT_AMMO_SPEED;
+    public static final ModConfigSpec.DoubleValue UNFUSED_BONUS_PERCENT_MIN;
+    public static final ModConfigSpec.DoubleValue UNFUSED_BONUS_PERCENT_MAX;
 
     public static final ModConfigSpec.BooleanValue PREFUSED_ENABLED;
     public static final ModConfigSpec.DoubleValue PREFUSED_CHANCE;
@@ -70,14 +55,8 @@ public final class Config {
     public static final ModConfigSpec.ConfigValue<String> PREFUSED_NAME_SUFFIX;
     public static final ModConfigSpec.IntValue PREFUSED_MAX_FUSION_CAP;
     public static final ModConfigSpec.IntValue PREFUSED_DRAGON_HEAD_XP_COST;
-    public static final ModConfigSpec.DoubleValue PF_TARGET_DAMAGE;
-    public static final ModConfigSpec.DoubleValue PF_TARGET_ARMOR_IGNORE;
-    public static final ModConfigSpec.DoubleValue PF_TARGET_HEADSHOT;
-    public static final ModConfigSpec.DoubleValue PF_TARGET_PIERCE;
-    public static final ModConfigSpec.DoubleValue PF_TARGET_AMMO_SPEED;
-    public static final ModConfigSpec.DoubleValue PF_CURVE_BASE_CAP_SHARE;
-    public static final ModConfigSpec.DoubleValue PF_CURVE_EXPONENT;
-    public static final ModConfigSpec.DoubleValue PF_CURVE_GUARANTEED_SHARE;
+    public static final ModConfigSpec.DoubleValue PREFUSED_BONUS_PERCENT_MIN;
+    public static final ModConfigSpec.DoubleValue PREFUSED_BONUS_PERCENT_MAX;
 
     public static final ModConfigSpec SPEC;
 
@@ -139,23 +118,12 @@ public final class Config {
         UNFUSED_NAME_SUFFIX = builder
                 .comment("Short tier label for UF display. Default is \"UF\".")
                 .define(UNFUSED_NAME_SUFFIX_KEY, "UF");
-        builder.push("statBonuses");
-        UF_STAT_DAMAGE = builder
-                .comment("UF baked damage bonus, per-pellet-total. Allowed range 0.0..100.0; default 2.0.")
-                .defineInRange(UF_DAMAGE_KEY, 2.0, 0.0, 100.0);
-        UF_STAT_ARMOR_IGNORE = builder
-                .comment("UF baked armor-ignore bonus. Allowed range 0.0..1.0; default 0.05.")
-                .defineInRange(UF_ARMOR_IGNORE_KEY, 0.05, 0.0, 1.0);
-        UF_STAT_HEADSHOT = builder
-                .comment("UF baked headshot multiplier bonus. Allowed range 0.0..10.0; default 0.1.")
-                .defineInRange(UF_HEADSHOT_KEY, 0.1, 0.0, 10.0);
-        UF_STAT_PIERCE = builder
-                .comment("UF baked pierce bonus. Allowed range 0.0..20.0; default 0.1.")
-                .defineInRange(UF_PIERCE_KEY, 0.1, 0.0, 20.0);
-        UF_STAT_AMMO_SPEED = builder
-                .comment("UF baked ammo velocity bonus in m/s. Allowed range 0.0..100000.0; default 20.0.")
-                .defineInRange(UF_AMMO_SPEED_KEY, 20.0, 0.0, 100000.0);
-        builder.pop();
+        UNFUSED_BONUS_PERCENT_MIN = builder
+                .comment("Minimum UF pre-baked bonus as a fraction of each gun base stat (0.02 = 2%). Allowed range 0.0..1.0.")
+                .defineInRange(UNFUSED_BONUS_PERCENT_MIN_KEY, 0.02, 0.0, 1.0);
+        UNFUSED_BONUS_PERCENT_MAX = builder
+                .comment("Maximum UF pre-baked bonus as a fraction of each gun base stat (0.05 = 5%). Allowed range 0.0..1.0.")
+                .defineInRange(UNFUSED_BONUS_PERCENT_MAX_KEY, 0.05, 0.0, 1.0);
         builder.pop();
 
         builder.push("prefusedGuns");
@@ -177,34 +145,12 @@ public final class Config {
         PREFUSED_DRAGON_HEAD_XP_COST = builder
                 .comment("XP level cost for one PF dragon-head cap upgrade. Allowed range 1..300; default 39.")
                 .defineInRange(PREFUSED_DRAGON_HEAD_XP_COST_KEY, 39, 1, 300);
-        builder.push("statTargets");
-        PF_TARGET_DAMAGE = builder
-                .comment("PF baked damage ceiling, per-pellet-total. Allowed range 0.0..500.0; default 75.0.")
-                .defineInRange(PF_TARGET_DAMAGE_KEY, 75.0, 0.0, 500.0);
-        PF_TARGET_ARMOR_IGNORE = builder
-                .comment("PF baked armor-ignore ceiling. Allowed range 0.0..1.0; default 0.95.")
-                .defineInRange(PF_TARGET_ARMOR_IGNORE_KEY, 0.95, 0.0, 1.0);
-        PF_TARGET_HEADSHOT = builder
-                .comment("PF baked headshot multiplier ceiling. Allowed range 0.0..10.0; default 4.0.")
-                .defineInRange(PF_TARGET_HEADSHOT_KEY, 4.0, 0.0, 10.0);
-        PF_TARGET_PIERCE = builder
-                .comment("PF baked pierce ceiling. Allowed range 0.0..20.0; default 5.0.")
-                .defineInRange(PF_TARGET_PIERCE_KEY, 5.0, 0.0, 20.0);
-        PF_TARGET_AMMO_SPEED = builder
-                .comment("PF baked ammo velocity ceiling in m/s. Allowed range 0.0..100000.0; default 1200.0.")
-                .defineInRange(PF_TARGET_AMMO_SPEED_KEY, 1200.0, 0.0, 100000.0);
-        builder.pop();
-        builder.push("pfStatCurve");
-        PF_CURVE_BASE_CAP_SHARE = builder
-                .comment("Blend weight between gun-type base quality and caliber/recipe value (0.65 default). Allowed range 0.0..1.0.")
-                .defineInRange(PF_CURVE_BASE_CAP_SHARE_KEY, 0.65, 0.0, 1.0);
-        PF_CURVE_EXPONENT = builder
-                .comment("Curve attenuation exponent for PF baked stat quality. Allowed range 0.1..5.0; default 1.2.")
-                .defineInRange(PF_CURVE_EXPONENT_KEY, 1.2, 0.1, 5.0);
-        PF_CURVE_GUARANTEED_SHARE = builder
-                .comment("Guaranteed base share applied to the PF level-one curve. Allowed range 0.0..1.0; default 0.3.")
-                .defineInRange(PF_CURVE_GUARANTEED_SHARE_KEY, 0.3, 0.0, 1.0);
-        builder.pop();
+        PREFUSED_BONUS_PERCENT_MIN = builder
+                .comment("Minimum PF pre-baked bonus as a fraction of each gun base stat (0.08 = 8%). Allowed range 0.0..1.0.")
+                .defineInRange(PREFUSED_BONUS_PERCENT_MIN_KEY, 0.08, 0.0, 1.0);
+        PREFUSED_BONUS_PERCENT_MAX = builder
+                .comment("Maximum PF pre-baked bonus as a fraction of each gun base stat (0.16 = 16%). Allowed range 0.0..1.0.")
+                .defineInRange(PREFUSED_BONUS_PERCENT_MAX_KEY, 0.16, 0.0, 1.0);
         builder.pop();
 
         SPEC = builder.build();
@@ -301,17 +247,19 @@ public final class Config {
         return UNFUSED_ENABLED.get();
     }
 
-    public static UFStatRecord getUnfusedStatBonuses() {
+    public static double getUnfusedBonusPercentMin() {
         if (SPEC == null || !SPEC.isLoaded()) {
-            return UFStatRecord.DEFAULTS;
+            return 0.02;
         }
-        return new UFStatRecord(
-                UF_STAT_DAMAGE.get(),
-                UF_STAT_ARMOR_IGNORE.get(),
-                UF_STAT_HEADSHOT.get(),
-                UF_STAT_PIERCE.get(),
-                UF_STAT_AMMO_SPEED.get()
-        );
+        return UNFUSED_BONUS_PERCENT_MIN.get();
+    }
+
+    public static double getUnfusedBonusPercentMax() {
+        if (SPEC == null || !SPEC.isLoaded()) {
+            return 0.05;
+        }
+        double min = getUnfusedBonusPercentMin();
+        return Math.max(min, UNFUSED_BONUS_PERCENT_MAX.get());
     }
 
     public static String getUnfusedMarkerPrefix() {
@@ -370,28 +318,19 @@ public final class Config {
         return PREFUSED_DRAGON_HEAD_XP_COST.get();
     }
 
-    public static PFStatRecord getPrefusedStatTargets() {
+    public static double getPrefusedBonusPercentMin() {
         if (SPEC == null || !SPEC.isLoaded()) {
-            return PFStatRecord.DEFAULTS;
+            return 0.08;
         }
-        return new PFStatRecord(
-                PF_TARGET_DAMAGE.get(),
-                PF_TARGET_ARMOR_IGNORE.get(),
-                PF_TARGET_HEADSHOT.get(),
-                PF_TARGET_PIERCE.get(),
-                PF_TARGET_AMMO_SPEED.get()
-        );
+        return PREFUSED_BONUS_PERCENT_MIN.get();
     }
 
-    public static PfStatCurve getPfStatCurve() {
+    public static double getPrefusedBonusPercentMax() {
         if (SPEC == null || !SPEC.isLoaded()) {
-            return PfStatCurve.DEFAULTS;
+            return 0.16;
         }
-        return new PfStatCurve(
-                PF_CURVE_BASE_CAP_SHARE.get(),
-                PF_CURVE_EXPONENT.get(),
-                PF_CURVE_GUARANTEED_SHARE.get()
-        );
+        double min = getPrefusedBonusPercentMin();
+        return Math.max(min, PREFUSED_BONUS_PERCENT_MAX.get());
     }
 
     private static String sanitizeLabel(String value, String fallback) {

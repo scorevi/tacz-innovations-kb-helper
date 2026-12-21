@@ -4,8 +4,6 @@ public record UFStatRecord(double damage, double armorIgnore, double headshot, d
 
     public static final UFStatRecord ZERO = new UFStatRecord(0.0, 0.0, 0.0, 0.0, 0.0);
 
-    public static final UFStatRecord DEFAULTS = new UFStatRecord(2.0, 0.05, 0.1, 0.1, 20.0);
-
     public double getDamage() {
         return damage;
     }

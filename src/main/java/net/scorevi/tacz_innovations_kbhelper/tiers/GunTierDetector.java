@@ -54,27 +54,38 @@ public final class GunTierDetector {
         return prefix + hex;
     }
 
-    public static UFStatRecord ufBakedStats() {
-        return TierStatMath.clampUfBonus(Config.getUnfusedStatBonuses());
+    /**
+     * Pre-baked UF bonus scaled by a deterministic percentage range of the gun's actual base stats.
+     */
+    public static UFStatRecord ufBakedStats(String gunType, String caliber, String recipeValue,
+                                            double baseDamage, double baseArmorIgnore, double baseHeadshot,
+                                            double basePierce, double baseAmmoSpeed) {
+        UFStatRecord base = new UFStatRecord(baseDamage, baseArmorIgnore, baseHeadshot, basePierce, baseAmmoSpeed);
+        return TierStatMath.ufBakedStats(
+                base,
+                Config.getUnfusedBonusPercentMin(),
+                Config.getUnfusedBonusPercentMax(),
+                statSeed(gunType, caliber, recipeValue)
+        );
     }
 
     /**
-     * Pre-baked UF bonus scaled minimally per gun (75%..100% of configured stat bonuses).
+     * Pre-baked PF bonus scaled by a deterministic percentage range of the gun's actual base stats.
      */
-    public static UFStatRecord ufBakedStats(String gunType, String caliber, String recipeValue) {
-        return TierStatMath.ufBakedStats(Config.getUnfusedStatBonuses(), gunType, caliber, recipeValue);
+    public static PFStatRecord pfBakedStats(String gunType, String caliber, String recipeValue,
+                                            double baseDamage, double baseArmorIgnore, double baseHeadshot,
+                                            double basePierce, double baseAmmoSpeed) {
+        PFStatRecord base = new PFStatRecord(baseDamage, baseArmorIgnore, baseHeadshot, basePierce, baseAmmoSpeed);
+        return TierStatMath.pfBakedStats(
+                base,
+                Config.getPrefusedBonusPercentMin(),
+                Config.getPrefusedBonusPercentMax(),
+                statSeed(gunType, caliber, recipeValue)
+        );
     }
 
-    public static PFStatRecord pfBakedStats(String gunType, String caliber, String recipeValue) {
-        return TierStatMath.pfBakedStats(
-                gunType,
-                caliber,
-                recipeValue,
-                Config.getPrefusedStatTargets(),
-                Config.getPfStatCurve(),
-                TierStatMath.PF_BASE_FUSION_CAP,
-                Config.getPrefusedMaxFusionCap()
-        );
+    private static String statSeed(String gunType, String caliber, String recipeValue) {
+        return (gunType == null ? "" : gunType) + "|" + (caliber == null ? "" : caliber) + "|" + (recipeValue == null ? "" : recipeValue);
     }
 
     /**

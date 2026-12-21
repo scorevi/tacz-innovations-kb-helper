@@ -5,7 +5,6 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import net.scorevi.tacz_innovations_kbhelper.tiers.PFStatRecord;
-import net.scorevi.tacz_innovations_kbhelper.tiers.PfStatCurve;
 import net.scorevi.tacz_innovations_kbhelper.tiers.UFStatRecord;
 
 import org.junit.jupiter.api.Test;
@@ -40,123 +39,45 @@ class TierStatMathTest {
     }
 
     @Test
-    void clampUfBonusClampsToAbsoluteBoundsWithoutJointCaps() {
-        assertEquals(UFStatRecord.DEFAULTS, TierStatMath.clampUfBonus(UFStatRecord.DEFAULTS));
-        assertEquals(new UFStatRecord(5.0, 0.2, 0.5, 1.0, 100.0),
-                TierStatMath.clampUfBonus(new UFStatRecord(5.0, 0.2, 0.5, 1.0, 100.0)));
-        assertEquals(UFStatRecord.ZERO, TierStatMath.clampUfBonus(new UFStatRecord(
-                -1.0, Double.NaN, Double.POSITIVE_INFINITY, -0.0, Double.NEGATIVE_INFINITY)));
-        assertEquals(new UFStatRecord(100.0, 1.0, 10.0, 20.0, 100000.0),
-                TierStatMath.clampUfBonus(new UFStatRecord(500.0, 5.0, 100.0, 100.0, 2000000.0)));
-        assertEquals(UFStatRecord.ZERO, TierStatMath.clampUfBonus(null));
+    void ufBakedStatsScaleByConfigurablePercentRangeOfBaseStats() {
+        UFStatRecord base = new UFStatRecord(100.0, 0.5, 2.0, 6.0, 500.0);
+        UFStatRecord uf = TierStatMath.ufBakedStats(base, 0.02, 0.05, "spearhead|308|");
+        UFStatRecord again = TierStatMath.ufBakedStats(base, 0.02, 0.05, "spearhead|308|");
+
+        assertEquals(uf, again);
+        assertTrue(uf.damage() >= 2.0 - 0.0001 && uf.damage() <= 5.0 + 0.0001);
+        assertTrue(uf.armorIgnore() >= 0.01 - 0.0001 && uf.armorIgnore() <= 0.025 + 0.0001);
+        assertTrue(uf.headshot() >= 0.04 - 0.0001 && uf.headshot() <= 0.10 + 0.0001);
+        assertTrue(uf.pierce() >= 0.12 - 0.0001 && uf.pierce() <= 0.30 + 0.0001);
+        assertTrue(uf.ammoSpeed() >= 10.0 - 0.0001 && uf.ammoSpeed() <= 25.0 + 0.0001);
     }
 
     @Test
-    void ufBakedStatsScaleMinimallyAndStayWithinConfiguredBonuses() {
-        UFStatRecord base = UFStatRecord.DEFAULTS;
-        UFStatRecord pistol = TierStatMath.ufBakedStats(base, "pistol", "tacz:9mm", "");
-        UFStatRecord sniper = TierStatMath.ufBakedStats(base, "sniper", "tacz:9mm", "");
-        UFStatRecord sniperAgain = TierStatMath.ufBakedStats(base, "sniper", "tacz:9mm", "");
+    void pfBakedStatsUseHigherPercentRangeAndScaleWithoutHardCaps() {
+        PFStatRecord base = new PFStatRecord(1000.0, 0.8, 3.0, 10.0, 800.0);
+        PFStatRecord pf = TierStatMath.pfBakedStats(base, 0.08, 0.16, "sniper|308|");
 
-        assertEquals(sniper, sniperAgain);
-        assertTrue(pistol.damage() > 0.0 && pistol.damage() <= base.damage());
-        assertTrue(sniper.damage() > 0.0 && sniper.damage() <= base.damage());
-        assertTrue(sniper.damage() >= pistol.damage(), "sniper should scale no lower than pistol");
-        assertTrue(pistol.damage() >= base.damage() * 0.75 - 0.0001);
-        assertTrue(sniper.ammoSpeed() <= base.ammoSpeed());
-        assertTrue(sniper.ammoSpeed() >= base.ammoSpeed() * 0.75 - 0.0001);
-
-        UFStatRecord nulls = TierStatMath.ufBakedStats(base, null, null, null);
-        UFStatRecord empties = TierStatMath.ufBakedStats(base, "", "", "");
-        assertEquals(empties, nulls);
-        assertEquals(UFStatRecord.ZERO, TierStatMath.ufBakedStats(null, "rifle", "cal", ""));
-        UFStatRecord huge = TierStatMath.ufBakedStats(new UFStatRecord(1.0e6, 10.0, 100.0, 100.0, 1.0e9),
-                "sniper", "cal", "20");
-        assertTrue(Double.isFinite(huge.damage()) && huge.damage() <= 100.0);
-        assertTrue(huge.armorIgnore() <= 1.0 && huge.headshot() <= 10.0 && huge.pierce() <= 20.0 && huge.ammoSpeed() <= 100000.0);
+        assertTrue(pf.damage() >= 80.0 - 0.0001 && pf.damage() <= 160.0 + 0.0001);
+        assertTrue(pf.armorIgnore() >= 0.064 - 0.0001 && pf.armorIgnore() <= 0.128 + 0.0001);
+        assertTrue(pf.ammoSpeed() >= 64.0 - 0.0001 && pf.ammoSpeed() <= 128.0 + 0.0001);
+        assertTrue(pf.damage() > 75.0, "percentage scaling must not be capped by the old target ceiling");
     }
 
     @Test
-    void pfBakedStatsAreDeterministicAndWithinTargets() {
-        PFStatRecord targets = PFStatRecord.DEFAULTS;
-        PfStatCurve curve = PfStatCurve.DEFAULTS;
-        PFStatRecord first = TierStatMath.pfBakedStats("rifle", "tacz:7_62x39", "", targets, curve, 3, 7);
-        PFStatRecord second = TierStatMath.pfBakedStats("rifle", "tacz:7_62x39", "", targets, curve, 3, 7);
+    void bakedStatsHandleZeroNegativeAndInvalidInputsSafely() {
+        assertEquals(UFStatRecord.ZERO, TierStatMath.ufBakedStats(null, 0.02, 0.05, "seed"));
+        assertEquals(PFStatRecord.ZERO, TierStatMath.pfBakedStats(null, 0.08, 0.16, "seed"));
 
-        assertEquals(first, second);
-        assertTrue(first.damage() > 0.0 && first.damage() <= targets.damage());
-        assertTrue(first.armorIgnore() > 0.0 && first.armorIgnore() <= targets.armorIgnore());
-        assertTrue(first.headshot() > 0.0 && first.headshot() <= targets.headshot());
-        assertTrue(first.pierce() > 0.0 && first.pierce() <= targets.pierce());
-        assertTrue(first.ammoSpeed() > 0.0 && first.ammoSpeed() <= targets.ammoSpeed());
-        assertTrue(first.damage() < 15.0, "default PF level-one damage should stay conservative");
-    }
+        UFStatRecord invalidBase = new UFStatRecord(Double.NaN, -1.0, Double.POSITIVE_INFINITY, 0.0, -0.5);
+        UFStatRecord invalid = TierStatMath.ufBakedStats(invalidBase, 0.02, 0.05, "seed");
+        assertEquals(UFStatRecord.ZERO, invalid);
 
-    @Test
-    void pfBakedStatsPreferStrongerGunTypesAndHigherRecipeValues() {
-        PFStatRecord targets = PFStatRecord.DEFAULTS;
-        PfStatCurve curve = PfStatCurve.DEFAULTS;
+        UFStatRecord zeroRange = TierStatMath.ufBakedStats(
+                new UFStatRecord(100.0, 1.0, 2.0, 4.0, 500.0), 0.0, 0.0, "seed");
+        assertEquals(UFStatRecord.ZERO, zeroRange);
 
-        PFStatRecord pistol = TierStatMath.pfBakedStats("pistol", "tacz:9mm", "", targets, curve, 3, 7);
-        PFStatRecord sniper = TierStatMath.pfBakedStats("sniper", "tacz:9mm", "", targets, curve, 3, 7);
-        assertTrue(sniper.damage() > pistol.damage());
-
-        PFStatRecord lowRecipe = TierStatMath.pfBakedStats("rifle", "tacz:5_56x45", "1", targets, curve, 3, 7);
-        PFStatRecord highRecipe = TierStatMath.pfBakedStats("rifle", "tacz:5_56x45", "50", targets, curve, 3, 7);
-        assertTrue(highRecipe.damage() > lowRecipe.damage());
-    }
-
-    @Test
-    void pfBakedStatsHandleNullsZeroTargetsAndInvalidCurvesSafely() {
-        PFStatRecord targets = PFStatRecord.DEFAULTS;
-        PfStatCurve curve = PfStatCurve.DEFAULTS;
-
-        PFStatRecord nulls = TierStatMath.pfBakedStats(null, null, null, targets, curve, 3, 7);
-        PFStatRecord empties = TierStatMath.pfBakedStats("", "", "", targets, curve, 3, 7);
-        assertEquals(empties, nulls);
-
-        assertEquals(PFStatRecord.ZERO, TierStatMath.pfBakedStats("rifle", "cal", "", PFStatRecord.ZERO, curve, 3, 7));
-        assertEquals(PFStatRecord.ZERO, TierStatMath.pfBakedStats("rifle", "cal", "",
-                targets, new PfStatCurve(0.65, 1.2, 0.0), 3, 7));
-        assertEquals(PFStatRecord.ZERO, TierStatMath.pfBakedStats("rifle", "cal", "", targets, null, 3, 7));
-        assertEquals(PFStatRecord.ZERO, TierStatMath.pfBakedStats("rifle", "cal", "", null, curve, 3, 7));
-
-        PFStatRecord weirdTargets = new PFStatRecord(Double.NaN, -1.0, Double.POSITIVE_INFINITY, 1.0, 500.0);
-        PfStatCurve weirdCurve = new PfStatCurve(Double.NaN, Double.NaN, Double.NaN);
-        PFStatRecord result = TierStatMath.pfBakedStats("rifle", "cal", "", weirdTargets, weirdCurve, 0, 0);
-        assertTrue(Double.isFinite(result.damage()));
-        assertTrue(Double.isFinite(result.armorIgnore()));
-        assertTrue(Double.isFinite(result.headshot()));
-        assertTrue(Double.isFinite(result.pierce()));
-        assertTrue(Double.isFinite(result.ammoSpeed()));
-        assertEquals(0.0, result.damage());
-        assertEquals(0.0, result.armorIgnore());
-        assertEquals(0.0, result.headshot());
-        assertTrue(result.pierce() >= 0.0 && result.pierce() <= 1.0);
-        assertTrue(result.ammoSpeed() >= 0.0 && result.ammoSpeed() <= 500.0);
-
-        PFStatRecord giant = new PFStatRecord(1.0e308, 1.0e308, 1.0e308, 1.0e308, 1.0e308);
-        PFStatRecord giantResult = TierStatMath.pfBakedStats("rpg", "cal", "100", giant, curve, 3, 7);
-        assertTrue(Double.isFinite(giantResult.damage()));
-        assertTrue(giantResult.damage() <= 500.0, "PF damage target is conservatively capped");
-        assertTrue(giantResult.armorIgnore() <= 1.0);
-    }
-
-    @Test
-    void pfBakedStatsRespectTargetCeilingsAndConfigBounds() {
-        PFStatRecord smallTargets = new PFStatRecord(5.0, 0.2, 0.5, 0.4, 100.0);
-        PFStatRecord result = TierStatMath.pfBakedStats("sniper", "tacz:308", "99",
-                smallTargets, PfStatCurve.DEFAULTS, 3, 7);
-        assertTrue(result.damage() <= 5.0);
-        assertTrue(result.armorIgnore() <= 0.2);
-        assertTrue(result.headshot() <= 0.5);
-        assertTrue(result.pierce() <= 0.4);
-        assertTrue(result.ammoSpeed() <= 100.0);
-
-        PfStatCurve extremeCurve = new PfStatCurve(5.0, -10.0, 50.0);
-        PFStatRecord extreme = TierStatMath.pfBakedStats("sniper", "tacz:308", "99",
-                PFStatRecord.DEFAULTS, extremeCurve, 3, 1);
-        assertTrue(extreme.damage() <= PFStatRecord.DEFAULTS.damage());
-        assertTrue(Double.isFinite(extreme.damage()));
+        UFStatRecord reversed = TierStatMath.ufBakedStats(
+                new UFStatRecord(100.0, 1.0, 2.0, 4.0, 500.0), 0.15, 0.05, "seed");
+        assertEquals(15.0, reversed.damage(), 0.0001);
     }
 }

@@ -4,8 +4,6 @@ public record PFStatRecord(double damage, double armorIgnore, double headshot, d
 
     public static final PFStatRecord ZERO = new PFStatRecord(0.0, 0.0, 0.0, 0.0, 0.0);
 
-    public static final PFStatRecord DEFAULTS = new PFStatRecord(75.0, 0.95, 4.0, 5.0, 1200.0);
-
     public double getDamage() {
         return damage;
     }
