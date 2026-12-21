@@ -70,6 +70,51 @@ public final class GunTierDetector {
         );
     }
 
+    /**
+     * Returns "" when the gun is allowed as a right-hand donor, otherwise a donor block reason.
+     * UF origin is checked before Kitbash/PF so a kitbashed UF+KB gun remains UF.
+     */
+    public static String getDonorBlockReason(ItemStack stack) {
+        if (stack == null || stack.isEmpty()) {
+            return "";
+        }
+        CustomData customData = stack.get(DataComponents.CUSTOM_DATA);
+        if (customData == null || customData.isEmpty()) {
+            return "";
+        }
+        CompoundTag root = customData.copyTag();
+        if (root == null || root.isEmpty()) {
+            return "";
+        }
+        if (hasTierCompound(root, UF_KEY)) {
+            return "uf_donor";
+        }
+        if (hasTierCompound(root, PF_KEY)) {
+            return "pf_donor";
+        }
+        if (isLegacyPreV2Donor(root)) {
+            return "legacy_donor";
+        }
+        return "";
+    }
+
+    private static boolean isLegacyPreV2Donor(CompoundTag root) {
+        if (root.contains("KitbashAttachment", Tag.TAG_COMPOUND)) {
+            return true;
+        }
+        boolean hasKitCompound = root.contains("Kitbash", Tag.TAG_COMPOUND);
+        int fusionCount = root.contains("FusionCount", Tag.TAG_INT) ? root.getInt("FusionCount") : 0;
+        if (!hasKitCompound) {
+            return fusionCount > 0;
+        }
+        CompoundTag kit = root.getCompound("Kitbash");
+        if (!kit.contains(VERSION_KEY)) {
+            return true;
+        }
+        String origin = kit.contains("OriginSerial", Tag.TAG_STRING) ? kit.getString("OriginSerial") : "";
+        return origin.isEmpty() && fusionCount > 0;
+    }
+
     private static boolean hasTierCompound(ItemStack stack, String tierKey) {
         if (stack == null || stack.isEmpty()) {
             return false;
@@ -79,6 +124,13 @@ public final class GunTierDetector {
             return false;
         }
         CompoundTag root = customData.copyTag();
+        if (root == null || root.isEmpty()) {
+            return false;
+        }
+        return hasTierCompound(root, tierKey);
+    }
+
+    private static boolean hasTierCompound(CompoundTag root, String tierKey) {
         if (root == null || root.isEmpty()) {
             return false;
         }
