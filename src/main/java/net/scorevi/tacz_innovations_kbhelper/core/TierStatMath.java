@@ -55,6 +55,26 @@ public final class TierStatMath {
         return new UFStatRecord(damage, armorIgnore, headshot, pierce, ammoSpeed);
     }
 
+    /**
+     * Pre-baked UF bonus: take the configured maximum values and scale them minimally
+     * (75%..100%) from the gun type plus caliber/recipe value. Values never exceed the
+     * configured bonuses, so runtime caps stay meaningful.
+     */
+    public static UFStatRecord ufBakedStats(UFStatRecord configured, String gunType, String caliber, String recipeValue) {
+        UFStatRecord base = clampUfBonus(configured);
+        double typeQuality = clamp01((gunTypeFactor(gunType) - 0.40) / 0.60);
+        double sourceQuality = sourceFactor(caliber, recipeValue);
+        double quality = clamp01(0.65 * typeQuality + 0.35 * sourceQuality);
+        double scale = 0.75 + 0.25 * quality;
+        return new UFStatRecord(
+                clampToCap(base.damage() * scale, MAX_UF_DAMAGE),
+                clampToCap(base.armorIgnore() * scale, MAX_ARMOR_IGNORE),
+                clampToCap(base.headshot() * scale, MAX_HEADSHOT),
+                clampToCap(base.pierce() * scale, MAX_PIERCE),
+                clampToCap(base.ammoSpeed() * scale, MAX_AMMO_SPEED)
+        );
+    }
+
     public static PFStatRecord pfBakedStats(String gunType, String caliber, String recipeValue,
                                             PFStatRecord targets, PfStatCurve curve,
                                             int baseFusionCap, int maxFusionCap) {

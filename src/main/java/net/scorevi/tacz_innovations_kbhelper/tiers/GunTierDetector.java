@@ -58,6 +58,13 @@ public final class GunTierDetector {
         return TierStatMath.clampUfBonus(Config.getUnfusedStatBonuses());
     }
 
+    /**
+     * Pre-baked UF bonus scaled minimally per gun (75%..100% of configured stat bonuses).
+     */
+    public static UFStatRecord ufBakedStats(String gunType, String caliber, String recipeValue) {
+        return TierStatMath.ufBakedStats(Config.getUnfusedStatBonuses(), gunType, caliber, recipeValue);
+    }
+
     public static PFStatRecord pfBakedStats(String gunType, String caliber, String recipeValue) {
         return TierStatMath.pfBakedStats(
                 gunType,

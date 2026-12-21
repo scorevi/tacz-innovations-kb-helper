@@ -52,6 +52,31 @@ class TierStatMathTest {
     }
 
     @Test
+    void ufBakedStatsScaleMinimallyAndStayWithinConfiguredBonuses() {
+        UFStatRecord base = UFStatRecord.DEFAULTS;
+        UFStatRecord pistol = TierStatMath.ufBakedStats(base, "pistol", "tacz:9mm", "");
+        UFStatRecord sniper = TierStatMath.ufBakedStats(base, "sniper", "tacz:9mm", "");
+        UFStatRecord sniperAgain = TierStatMath.ufBakedStats(base, "sniper", "tacz:9mm", "");
+
+        assertEquals(sniper, sniperAgain);
+        assertTrue(pistol.damage() > 0.0 && pistol.damage() <= base.damage());
+        assertTrue(sniper.damage() > 0.0 && sniper.damage() <= base.damage());
+        assertTrue(sniper.damage() >= pistol.damage(), "sniper should scale no lower than pistol");
+        assertTrue(pistol.damage() >= base.damage() * 0.75 - 0.0001);
+        assertTrue(sniper.ammoSpeed() <= base.ammoSpeed());
+        assertTrue(sniper.ammoSpeed() >= base.ammoSpeed() * 0.75 - 0.0001);
+
+        UFStatRecord nulls = TierStatMath.ufBakedStats(base, null, null, null);
+        UFStatRecord empties = TierStatMath.ufBakedStats(base, "", "", "");
+        assertEquals(empties, nulls);
+        assertEquals(UFStatRecord.ZERO, TierStatMath.ufBakedStats(null, "rifle", "cal", ""));
+        UFStatRecord huge = TierStatMath.ufBakedStats(new UFStatRecord(1.0e6, 10.0, 100.0, 100.0, 1.0e9),
+                "sniper", "cal", "20");
+        assertTrue(Double.isFinite(huge.damage()) && huge.damage() <= 100.0);
+        assertTrue(huge.armorIgnore() <= 1.0 && huge.headshot() <= 10.0 && huge.pierce() <= 20.0 && huge.ammoSpeed() <= 100000.0);
+    }
+
+    @Test
     void pfBakedStatsAreDeterministicAndWithinTargets() {
         PFStatRecord targets = PFStatRecord.DEFAULTS;
         PfStatCurve curve = PfStatCurve.DEFAULTS;
