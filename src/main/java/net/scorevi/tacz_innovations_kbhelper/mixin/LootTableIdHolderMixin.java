@@ -13,8 +13,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class LootTableIdHolderMixin {
 
     @Unique
-    @Inject(method = "getLootTable", at = @At("RETURN"), require = 0, expect = 1)
+    @Inject(method = "getLootTable", at = @At("RETURN"), cancellable = true, require = 0, expect = 1)
     private void taczInnovationsKbHelper$rememberLootTableKey(ResourceKey<LootTable> key, CallbackInfoReturnable<LootTable> cir) {
+        LootTable override = WildcardContainerInjector.getRuntimeOverrideFor(key);
+        if (override != null) {
+            cir.setReturnValue(override);
+        }
         WildcardContainerInjector.rememberLootTableKey(cir.getReturnValue(), key);
     }
 }
