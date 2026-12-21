@@ -290,6 +290,10 @@ public final class Config {
         return MAX_DRAW_TIME_REDUCTION.get();
     }
 
+    public static boolean isTierConfigLoaded() {
+        return SPEC != null && SPEC.isLoaded();
+    }
+
     public static boolean isUnfusedGunsEnabled() {
         if (SPEC == null || !SPEC.isLoaded()) {
             return false;
