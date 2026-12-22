@@ -10,7 +10,8 @@
                    "LivingEntityDrawGunMixin",
                    "ModernKineticGunItemMixin",
                    "LootTableWildcardMixin",
-                   "LootTableIdHolderMixin"
+                   "LootTableIdHolderMixin",
+                   "LootTableArgumentMixin"
                ],
     "client":  [
                    "client.GunPropertyDiagramsMixin",

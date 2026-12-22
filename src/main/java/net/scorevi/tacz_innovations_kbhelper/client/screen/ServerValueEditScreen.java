@@ -21,6 +21,7 @@ public class ServerValueEditScreen extends Screen {
     private EditBox valueBox;
     private Component errorMessage;
     private List<FormattedCharSequence> commentLines = List.of();
+    private boolean lootAffecting;
 
     private int panelLeft;
     private int panelTop;
@@ -28,6 +29,7 @@ public class ServerValueEditScreen extends Screen {
     private int panelHeight;
     private int commentTop;
     private int hintY;
+    private int noticeY = -1;
     private int fieldY;
     private int errorY;
 
@@ -41,6 +43,8 @@ public class ServerValueEditScreen extends Screen {
     protected void init() {
         panelWidth = Math.min(360, this.width - 16);
         int innerWidth = panelWidth - 32;
+        lootAffecting = ServerConfigCatalog.isLootAffecting(entry);
+        noticeY = -1;
 
         String comment = entry.comment();
         if (comment != null && !comment.isEmpty()) {
@@ -57,6 +61,10 @@ public class ServerValueEditScreen extends Screen {
         relativeY += commentLines.size() * 10 + (commentLines.isEmpty() ? 0 : 4);
         hintY = relativeY;
         relativeY += 11;
+        if (lootAffecting) {
+            noticeY = relativeY;
+            relativeY += 21;
+        }
         fieldY = relativeY;
         relativeY += 20;
         errorY = relativeY;
@@ -183,6 +191,12 @@ public class ServerValueEditScreen extends Screen {
             y += 10;
         }
         graphics.drawString(this.font, hintText(), panelLeft + 16, panelTop + hintY, 0x8FB8D8);
+        if (noticeY >= 0) {
+            graphics.drawString(this.font, "New loot only; existing guns keep their serial.",
+                    panelLeft + 16, panelTop + noticeY, 0xFFB060);
+            graphics.drawString(this.font, "Saving triggers a ~10-15s loot rebuild (brief lag).",
+                    panelLeft + 16, panelTop + noticeY + 10, 0xFFB060);
+        }
         if (errorMessage != null) {
             graphics.drawString(this.font, errorMessage.getString(), panelLeft + 16, panelTop + errorY, 0xFF5555);
         }

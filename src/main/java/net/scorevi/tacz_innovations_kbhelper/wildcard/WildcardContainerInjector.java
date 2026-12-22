@@ -107,6 +107,19 @@ public final class WildcardContainerInjector {
         runtimeAddonTableJson = (json == null || json.isEmpty()) ? null : json;
         runtimeAddonTable = null;
         runtimeAddonTableError = null;
+        if (runtimeAddonTableJson != null) {
+            startPrewarmThread();
+        }
+    }
+
+    private static void startPrewarmThread() {
+        try {
+            Thread thread = new Thread(WildcardContainerInjector::getRuntimeAddonTable,
+                    "tacz-kbhelper-loot-prewarm");
+            thread.setDaemon(true);
+            thread.start();
+        } catch (Throwable ignored) {
+        }
     }
 
     public static void clearRuntimeAddonTable() {
@@ -138,6 +151,9 @@ public final class WildcardContainerInjector {
                 DataResult<LootTable> result = LootTable.DIRECT_CODEC.parse(ops, element);
                 Optional<LootTable> parsed = result.result();
                 if (parsed.isPresent()) {
+                    if (runtimeAddonTableJson != json) {
+                        return null;
+                    }
                     LootTable table = parsed.get();
                     try {
                         table.setLootTableId(ADDON_TABLE_ID);

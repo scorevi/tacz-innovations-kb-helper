@@ -129,4 +129,21 @@ public final class ServerConfigCatalog {
         }
         return entry.defaultValue();
     }
+
+    public static boolean isLootAffecting(Entry entry) {
+        List<String> path = entry.value().getPath();
+        if (path.size() < 2) {
+            return false;
+        }
+        String section = path.get(0);
+        String key = path.get(path.size() - 1);
+        if (!"unfusedGuns".equals(section) && !"prefusedGuns".equals(section)) {
+            return false;
+        }
+        return "enabled".equals(key)
+                || "markerPrefix".equals(key)
+                || "chance".equals(key)
+                || "bonusPercentMin".equals(key)
+                || "bonusPercentMax".equals(key);
+    }
 }

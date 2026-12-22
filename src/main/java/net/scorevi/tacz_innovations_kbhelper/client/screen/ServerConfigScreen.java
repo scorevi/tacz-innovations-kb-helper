@@ -3,6 +3,7 @@ package net.scorevi.tacz_innovations_kbhelper.client.screen;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Renderable;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.network.chat.Component;
@@ -151,26 +152,29 @@ public class ServerConfigScreen extends Screen {
         Object current = ServerConfigCatalog.readValue(entry);
         boolean isBoolean = entry.defaultValue() instanceof Boolean
                 || Boolean.class.equals(entry.spec().getClazz());
+        Button control;
         if (isBoolean) {
             boolean currentValue = Boolean.TRUE.equals(current);
             int buttonX = mainRight - 18 - TOGGLE_WIDTH;
-            Button button = Button.builder(toggleLabel(currentValue), b -> {
+            control = Button.builder(toggleLabel(currentValue), b -> {
                 boolean next = !(Boolean) ServerConfigCatalog.readValue(entry);
                 ServerConfigEditing.setValue(entry.value(), next);
                 b.setMessage(toggleLabel(next));
             }).bounds(buttonX, rowY + 3, TOGGLE_WIDTH, ROW_BUTTON_HEIGHT).build();
-            button.active = loaded;
-            addRenderableWidget(button);
         } else {
             int buttonX = mainRight - 18 - EDIT_WIDTH;
-            Button button = Button.builder(Component.literal(formatValue(current)), b -> {
+            control = Button.builder(Component.literal(formatValue(current)), b -> {
                 if (loaded && this.minecraft != null) {
                     this.minecraft.setScreen(new ServerValueEditScreen(this, entry));
                 }
             }).bounds(buttonX, rowY + 3, EDIT_WIDTH, ROW_BUTTON_HEIGHT).build();
-            button.active = loaded;
-            addRenderableWidget(button);
         }
+        control.active = loaded;
+        if (ServerConfigCatalog.isLootAffecting(entry)) {
+            control.setTooltip(Tooltip.create(Component.literal(
+                    "New loot only. Saving triggers a one-time ~10-15s loot rebuild (brief lag).")));
+        }
+        addRenderableWidget(control);
     }
 
     private int rowTop(int rowIndex) {
