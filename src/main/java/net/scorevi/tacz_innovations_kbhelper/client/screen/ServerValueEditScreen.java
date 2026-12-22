@@ -8,6 +8,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import net.scorevi.tacz_innovations_kbhelper.config.ServerConfigEditing;
+import net.scorevi.tacz_innovations_kbhelper.config.ServerConfigValidation;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.List;
@@ -85,18 +86,9 @@ public class ServerValueEditScreen extends Screen {
         Object parsed;
         try {
             parsed = parseInput(valueBox.getValue());
+            parsed = ServerConfigValidation.validateAndNormalize(entry.value(), parsed);
         } catch (IllegalArgumentException e) {
             errorMessage = Component.literal(e.getMessage());
-            return;
-        }
-        boolean valid;
-        try {
-            valid = entry.spec().test(parsed);
-        } catch (Throwable t) {
-            valid = true;
-        }
-        if (!valid) {
-            errorMessage = Component.literal(rangeErrorMessage());
             return;
         }
         ServerConfigEditing.setValue(entry.value(), parsed);
@@ -149,10 +141,7 @@ public class ServerValueEditScreen extends Screen {
     }
 
     private String rangeErrorMessage() {
-        if (entry.min() != null && entry.max() != null) {
-            return "Value must be between " + entry.min() + " and " + entry.max() + ".";
-        }
-        return "Invalid value.";
+        return ServerConfigValidation.rangeErrorMessage(entry.spec());
     }
 
     private static String formatValue(Object value) {
@@ -163,6 +152,11 @@ public class ServerValueEditScreen extends Screen {
         StringBuilder hint = new StringBuilder("Default: ").append(formatValue(entry.defaultValue()));
         if (entry.min() != null && entry.max() != null) {
             hint.append("   Range: ").append(entry.min()).append("..").append(entry.max());
+        } else {
+            String constraint = ServerConfigValidation.labelConstraintHint(entry.value().getPath());
+            if (!constraint.isEmpty()) {
+                hint.append("   ").append(constraint);
+            }
         }
         return hint.toString();
     }

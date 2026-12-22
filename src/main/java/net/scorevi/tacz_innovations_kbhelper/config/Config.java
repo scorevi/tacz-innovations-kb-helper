@@ -1,6 +1,7 @@
 package net.scorevi.tacz_innovations_kbhelper.config;
 
 import net.neoforged.neoforge.common.ModConfigSpec;
+import net.scorevi.tacz_innovations_kbhelper.core.TierLabelRules;
 
 public final class Config {
 
@@ -113,10 +114,11 @@ public final class Config {
                 .comment("KubeJS reads these values and stamps baked UF stats during loot generation.")
                 .define(UNFUSED_ENABLED_KEY, true);
         UNFUSED_MARKER_PREFIX = builder
-                .comment("Prefix for UF serials and markers. Default is \"UF-\".")
+                .comment("Prefix for UF serials and markers. Default is \"UF-\". 1-16 characters, no spaces.")
+                .comment("Applies to newly generated loot; existing UF guns keep their stamped serial.")
                 .define(UNFUSED_MARKER_PREFIX_KEY, "UF-");
         UNFUSED_NAME_SUFFIX = builder
-                .comment("Short tier label for UF display. Default is \"UF\".")
+                .comment("Short tier label for UF display. Default is \"UF\". 1-16 characters.")
                 .define(UNFUSED_NAME_SUFFIX_KEY, "UF");
         UNFUSED_BONUS_PERCENT_MIN = builder
                 .comment("Minimum UF pre-baked bonus as a fraction of each gun base stat (0.02 = 2%). Allowed range 0.0..1.0.")
@@ -134,10 +136,11 @@ public final class Config {
                 .comment("Per-entry chance for a GLT gun to roll PF instead of UF (0.02 = 2%). Allowed range 0.0..1.0.")
                 .defineInRange(PREFUSED_CHANCE_KEY, 0.02, 0.0, 1.0);
         PREFUSED_MARKER_PREFIX = builder
-                .comment("Prefix for PF serials and markers. Default is \"PF-\".")
+                .comment("Prefix for PF serials and markers. Default is \"PF-\". 1-16 characters, no spaces.")
+                .comment("Applies to newly generated loot; existing PF guns keep their stamped serial.")
                 .define(PREFUSED_MARKER_PREFIX_KEY, "PF-");
         PREFUSED_NAME_SUFFIX = builder
-                .comment("Short tier label for PF display. Default is \"PF\".")
+                .comment("Short tier label for PF display. Default is \"PF\". 1-16 characters.")
                 .define(PREFUSED_NAME_SUFFIX_KEY, "PF");
         PREFUSED_MAX_FUSION_CAP = builder
                 .comment("Maximum PF fusion cap reachable with dragon heads. Base cap is 3; allowed range 3..64; default 7.")
@@ -170,7 +173,7 @@ public final class Config {
         if (SPEC == null || !SPEC.isLoaded()) {
             return 0;
         }
-        return MAX_AMMO_CAPACITY_BONUS.get();
+        return clampInt(MAX_AMMO_CAPACITY_BONUS.get(), 0, 10000);
     }
 
     public static boolean isMagazineCapacityBonusEnabled() {
@@ -184,7 +187,7 @@ public final class Config {
         if (SPEC == null || !SPEC.isLoaded()) {
             return 0.0;
         }
-        return MAX_MAGAZINE_CAPACITY_BONUS_PERCENT.get();
+        return clampDouble(MAX_MAGAZINE_CAPACITY_BONUS_PERCENT.get(), 0.0, 10.0);
     }
 
     public static boolean isMagazineTierOverrideEnabled() {
@@ -198,7 +201,7 @@ public final class Config {
         if (SPEC == null || !SPEC.isLoaded()) {
             return 0;
         }
-        return MAX_MAGAZINE_TIER_OVERRIDE.get();
+        return clampInt(MAX_MAGAZINE_TIER_OVERRIDE.get(), 1, 3);
     }
 
     public static boolean isImmutableStatBonusEnabled() {
@@ -212,28 +215,28 @@ public final class Config {
         if (SPEC == null || !SPEC.isLoaded()) {
             return 0.0;
         }
-        return MAX_RELOAD_TIME_REDUCTION.get();
+        return clampDouble(MAX_RELOAD_TIME_REDUCTION.get(), 0.0, 0.9);
     }
 
     public static double getMaxBoltTimeReduction() {
         if (SPEC == null || !SPEC.isLoaded()) {
             return 0.0;
         }
-        return MAX_BOLT_TIME_REDUCTION.get();
+        return clampDouble(MAX_BOLT_TIME_REDUCTION.get(), 0.0, 0.9);
     }
 
     public static double getMaxSprintTimeReduction() {
         if (SPEC == null || !SPEC.isLoaded()) {
             return 0.0;
         }
-        return MAX_SPRINT_TIME_REDUCTION.get();
+        return clampDouble(MAX_SPRINT_TIME_REDUCTION.get(), 0.0, 0.9);
     }
 
     public static double getMaxDrawTimeReduction() {
         if (SPEC == null || !SPEC.isLoaded()) {
             return 0.0;
         }
-        return MAX_DRAW_TIME_REDUCTION.get();
+        return clampDouble(MAX_DRAW_TIME_REDUCTION.get(), 0.0, 0.9);
     }
 
     public static boolean isTierConfigLoaded() {
@@ -251,7 +254,7 @@ public final class Config {
         if (SPEC == null || !SPEC.isLoaded()) {
             return 0.02;
         }
-        return UNFUSED_BONUS_PERCENT_MIN.get();
+        return clampDouble(UNFUSED_BONUS_PERCENT_MIN.get(), 0.0, 1.0);
     }
 
     public static double getUnfusedBonusPercentMax() {
@@ -259,21 +262,21 @@ public final class Config {
             return 0.05;
         }
         double min = getUnfusedBonusPercentMin();
-        return Math.max(min, UNFUSED_BONUS_PERCENT_MAX.get());
+        return Math.max(min, clampDouble(UNFUSED_BONUS_PERCENT_MAX.get(), 0.0, 1.0));
     }
 
     public static String getUnfusedMarkerPrefix() {
         if (SPEC == null || !SPEC.isLoaded()) {
             return "UF-";
         }
-        return sanitizeLabel(UNFUSED_MARKER_PREFIX.get(), "UF-");
+        return sanitizeMarkerPrefix(UNFUSED_MARKER_PREFIX.get(), "UF-");
     }
 
     public static String getUnfusedNameSuffix() {
         if (SPEC == null || !SPEC.isLoaded()) {
             return "UF";
         }
-        return sanitizeLabel(UNFUSED_NAME_SUFFIX.get(), "UF");
+        return sanitizeSuffix(UNFUSED_NAME_SUFFIX.get(), "UF");
     }
 
     public static boolean isPrefusedGunsEnabled() {
@@ -287,42 +290,42 @@ public final class Config {
         if (SPEC == null || !SPEC.isLoaded()) {
             return 0.0;
         }
-        return PREFUSED_CHANCE.get();
+        return clampDouble(PREFUSED_CHANCE.get(), 0.0, 1.0);
     }
 
     public static String getPrefusedMarkerPrefix() {
         if (SPEC == null || !SPEC.isLoaded()) {
             return "PF-";
         }
-        return sanitizeLabel(PREFUSED_MARKER_PREFIX.get(), "PF-");
+        return sanitizeMarkerPrefix(PREFUSED_MARKER_PREFIX.get(), "PF-");
     }
 
     public static String getPrefusedNameSuffix() {
         if (SPEC == null || !SPEC.isLoaded()) {
             return "PF";
         }
-        return sanitizeLabel(PREFUSED_NAME_SUFFIX.get(), "PF");
+        return sanitizeSuffix(PREFUSED_NAME_SUFFIX.get(), "PF");
     }
 
     public static int getPrefusedMaxFusionCap() {
         if (SPEC == null || !SPEC.isLoaded()) {
             return 7;
         }
-        return PREFUSED_MAX_FUSION_CAP.get();
+        return clampInt(PREFUSED_MAX_FUSION_CAP.get(), 3, 64);
     }
 
     public static int getPrefusedDragonHeadXpCost() {
         if (SPEC == null || !SPEC.isLoaded()) {
             return 39;
         }
-        return PREFUSED_DRAGON_HEAD_XP_COST.get();
+        return clampInt(PREFUSED_DRAGON_HEAD_XP_COST.get(), 1, 300);
     }
 
     public static double getPrefusedBonusPercentMin() {
         if (SPEC == null || !SPEC.isLoaded()) {
             return 0.08;
         }
-        return PREFUSED_BONUS_PERCENT_MIN.get();
+        return clampDouble(PREFUSED_BONUS_PERCENT_MIN.get(), 0.0, 1.0);
     }
 
     public static double getPrefusedBonusPercentMax() {
@@ -330,13 +333,27 @@ public final class Config {
             return 0.16;
         }
         double min = getPrefusedBonusPercentMin();
-        return Math.max(min, PREFUSED_BONUS_PERCENT_MAX.get());
+        return Math.max(min, clampDouble(PREFUSED_BONUS_PERCENT_MAX.get(), 0.0, 1.0));
     }
 
-    private static String sanitizeLabel(String value, String fallback) {
-        if (value == null || value.isEmpty() || value.length() > 16) {
-            return fallback;
+    private static int clampInt(int value, int min, int max) {
+        return Math.max(min, Math.min(max, value));
+    }
+
+    private static double clampDouble(double value, double min, double max) {
+        if (!Double.isFinite(value)) {
+            return min;
         }
-        return value;
+        return Math.max(min, Math.min(max, value));
+    }
+
+    private static String sanitizeMarkerPrefix(String value, String fallback) {
+        String normalized = TierLabelRules.normalizePrefix(value);
+        return normalized != null ? normalized : fallback;
+    }
+
+    private static String sanitizeSuffix(String value, String fallback) {
+        String normalized = TierLabelRules.normalizeSuffix(value);
+        return normalized != null ? normalized : fallback;
     }
 }

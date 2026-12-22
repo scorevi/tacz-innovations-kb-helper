@@ -18,7 +18,8 @@ public final class ServerConfigEditing {
         if (!isLoaded()) {
             return;
         }
-        ((ModConfigSpec.ConfigValue<Object>) value).set(newValue);
+        Object normalized = ServerConfigValidation.validateAndNormalize(value, newValue);
+        ((ModConfigSpec.ConfigValue<Object>) value).set(normalized);
         value.clearCache();
         value.save();
     }
