@@ -33,11 +33,11 @@ public final class ServerConfigCatalog {
             String key = mapEntry.getKey();
             Object value = mapEntry.getValue();
             if (value instanceof ModConfigSpec.ConfigValue<?> configValue) {
-                rootEntries.add(buildEntry(ConfigDisplayNames.prettifyKey(key), configValue));
+                rootEntries.add(buildEntry(friendlyLabel("", key), configValue));
             } else if (value instanceof UnmodifiableConfig subConfig) {
                 String label = ConfigDisplayNames.prettifyKey(key);
                 List<Entry> entries = new ArrayList<>();
-                collectEntries(subConfig, entries, subCategories);
+                collectEntries(key, subConfig, entries, subCategories);
                 if (!entries.isEmpty()) {
                     subCategories.add(new Category(label, entries));
                 }
@@ -50,22 +50,51 @@ public final class ServerConfigCatalog {
         return categories;
     }
 
-    private static void collectEntries(UnmodifiableConfig config, List<Entry> entries,
+    private static void collectEntries(String section, UnmodifiableConfig config, List<Entry> entries,
                                        List<Category> extraCategories) {
         for (Map.Entry<String, Object> mapEntry : config.valueMap().entrySet()) {
             String key = mapEntry.getKey();
             Object value = mapEntry.getValue();
             if (value instanceof ModConfigSpec.ConfigValue<?> configValue) {
-                entries.add(buildEntry(ConfigDisplayNames.prettifyKey(key), configValue));
+                entries.add(buildEntry(friendlyLabel(section, key), configValue));
             } else if (value instanceof UnmodifiableConfig subConfig) {
+                String nestedSection = section.isEmpty() ? key : section + "." + key;
                 String label = ConfigDisplayNames.prettifyKey(key);
                 List<Entry> subEntries = new ArrayList<>();
-                collectEntries(subConfig, subEntries, extraCategories);
+                collectEntries(nestedSection, subConfig, subEntries, extraCategories);
                 if (!subEntries.isEmpty()) {
                     extraCategories.add(new Category(label, subEntries));
                 }
             }
         }
+    }
+
+    private static String friendlyLabel(String section, String key) {
+        return switch (section + "." + key) {
+            case ".enableAmmoCapacityBonus" -> "Enable Ammo Capacity Bonus";
+            case ".maxAmmoCapacityBonus" -> "Max Ammo Capacity Bonus";
+            case ".enableMagazineCapacityBonus" -> "Enable Magazine Capacity Bonus";
+            case ".maxMagazineCapacityBonusPercent" -> "Max Magazine Capacity Bonus";
+            case ".enableMagazineTierOverride" -> "Enable Magazine Tier Override";
+            case ".maxMagazineTierOverride" -> "Max Magazine Tier Override";
+            case ".enableImmutableStatBonus" -> "Enable Handling Stat Bonus";
+            case ".maxReloadTimeReduction" -> "Max Reload Time Reduction";
+            case ".maxBoltTimeReduction" -> "Max Bolt Time Reduction";
+            case ".maxSprintTimeReduction" -> "Max Sprint Time Reduction";
+            case ".maxDrawTimeReduction" -> "Max Draw Time Reduction";
+            case "unfusedGuns.enabled" -> "Enable Unfused (UF) Guns";
+            case "unfusedGuns.markerPrefix" -> "UF Serial Prefix";
+            case "unfusedGuns.bonusPercentMin" -> "UF Min Baked Bonus";
+            case "unfusedGuns.bonusPercentMax" -> "UF Max Baked Bonus";
+            case "prefusedGuns.enabled" -> "Enable Pre-Fused (PF) Guns";
+            case "prefusedGuns.chance" -> "PF Roll Chance";
+            case "prefusedGuns.markerPrefix" -> "PF Serial Prefix";
+            case "prefusedGuns.maxFusionCap" -> "PF Max Fusion Level";
+            case "prefusedGuns.dragonHeadXpCost" -> "Dragon Head XP Cost";
+            case "prefusedGuns.bonusPercentMin" -> "PF Min Baked Bonus";
+            case "prefusedGuns.bonusPercentMax" -> "PF Max Baked Bonus";
+            default -> ConfigDisplayNames.prettifyKey(key);
+        };
     }
 
     private static Entry buildEntry(String label, ModConfigSpec.ConfigValue<?> configValue) {

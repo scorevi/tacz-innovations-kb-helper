@@ -25,14 +25,12 @@ public final class Config {
 
     public static final String UNFUSED_ENABLED_KEY = "enabled";
     public static final String UNFUSED_MARKER_PREFIX_KEY = "markerPrefix";
-    public static final String UNFUSED_NAME_SUFFIX_KEY = "nameSuffix";
     public static final String UNFUSED_BONUS_PERCENT_MIN_KEY = "bonusPercentMin";
     public static final String UNFUSED_BONUS_PERCENT_MAX_KEY = "bonusPercentMax";
 
     public static final String PREFUSED_ENABLED_KEY = "enabled";
     public static final String PREFUSED_CHANCE_KEY = "chance";
     public static final String PREFUSED_MARKER_PREFIX_KEY = "markerPrefix";
-    public static final String PREFUSED_NAME_SUFFIX_KEY = "nameSuffix";
     public static final String PREFUSED_MAX_FUSION_CAP_KEY = "maxFusionCap";
     public static final String PREFUSED_DRAGON_HEAD_XP_COST_KEY = "dragonHeadXpCost";
     public static final String PREFUSED_BONUS_PERCENT_MIN_KEY = "bonusPercentMin";
@@ -52,14 +50,12 @@ public final class Config {
 
     public static final ModConfigSpec.BooleanValue UNFUSED_ENABLED;
     public static final ModConfigSpec.ConfigValue<String> UNFUSED_MARKER_PREFIX;
-    public static final ModConfigSpec.ConfigValue<String> UNFUSED_NAME_SUFFIX;
     public static final ModConfigSpec.DoubleValue UNFUSED_BONUS_PERCENT_MIN;
     public static final ModConfigSpec.DoubleValue UNFUSED_BONUS_PERCENT_MAX;
 
     public static final ModConfigSpec.BooleanValue PREFUSED_ENABLED;
     public static final ModConfigSpec.DoubleValue PREFUSED_CHANCE;
     public static final ModConfigSpec.ConfigValue<String> PREFUSED_MARKER_PREFIX;
-    public static final ModConfigSpec.ConfigValue<String> PREFUSED_NAME_SUFFIX;
     public static final ModConfigSpec.IntValue PREFUSED_MAX_FUSION_CAP;
     public static final ModConfigSpec.IntValue PREFUSED_DRAGON_HEAD_XP_COST;
     public static final ModConfigSpec.DoubleValue PREFUSED_BONUS_PERCENT_MIN;
@@ -116,51 +112,48 @@ public final class Config {
 
         builder.push("unfusedGuns");
         UNFUSED_ENABLED = builder
-                .comment("Enables the Unfused (UF) tier stamp for wildcard GLT loot guns.")
-                .comment("KubeJS reads these values and stamps baked UF stats during loot generation.")
+                .comment("Unfused (UF) tier: common wildcard loot guns with a small baked stat bonus.")
+                .comment("Applied by KubeJS when generating wildcard loot. Disable to stop stamping new UF guns.")
                 .define(UNFUSED_ENABLED_KEY, true);
         UNFUSED_MARKER_PREFIX = builder
-                .comment("Prefix for UF serials and markers. Default is \"UF-\". 1-16 characters, no spaces.")
-                .comment("Applies to newly generated loot; existing UF guns keep their stamped serial.")
+                .comment("Text placed at the start of every new UF serial. Example: 'UF-' gives UF-018F4939; 'HX-' gives HX-018F4939.")
+                .comment("1-16 characters, no spaces. Only affects newly generated loot; existing UF guns keep their stamped serial.")
                 .comment("Loot-table changes take effect on the next world load or datapack reload.")
                 .define(UNFUSED_MARKER_PREFIX_KEY, "UF-");
-        UNFUSED_NAME_SUFFIX = builder
-                .comment("Short tier label for UF display. Default is \"UF\". 1-16 characters.")
-                .define(UNFUSED_NAME_SUFFIX_KEY, "UF");
         UNFUSED_BONUS_PERCENT_MIN = builder
-                .comment("Minimum UF pre-baked bonus as a fraction of each gun base stat (0.02 = 2%). Allowed range 0.0..1.0.")
+                .comment("Minimum UF baked stat bonus as a fraction of the gun's base stats (0.02 = +2%). Range 0.0..1.0.")
+                .comment("Folded into new UF guns' baked damage/armor-pierce/headshot/pierce/velocity during loot generation.")
                 .defineInRange(UNFUSED_BONUS_PERCENT_MIN_KEY, 0.02, 0.0, 1.0);
         UNFUSED_BONUS_PERCENT_MAX = builder
-                .comment("Maximum UF pre-baked bonus as a fraction of each gun base stat (0.05 = 5%). Allowed range 0.0..1.0.")
+                .comment("Maximum UF baked stat bonus as a fraction of the gun's base stats (0.05 = +5%). Range 0.0..1.0.")
                 .defineInRange(UNFUSED_BONUS_PERCENT_MAX_KEY, 0.05, 0.0, 1.0);
         builder.pop();
 
         builder.push("prefusedGuns");
         PREFUSED_ENABLED = builder
-                .comment("Enables the rare Pre-Fused (PF) tier roll for wildcard GLT loot guns.")
+                .comment("Pre-Fused (PF) tier: rare wildcard loot guns with a bigger baked bonus, guaranteed attachments, and their own fusion cap.")
+                .comment("Applied by KubeJS when generating wildcard loot. Disable to stop rolling new PF guns.")
                 .define(PREFUSED_ENABLED_KEY, true);
         PREFUSED_CHANCE = builder
-                .comment("Per-entry chance for a GLT gun to roll PF instead of UF (0.02 = 2%). Allowed range 0.0..1.0.")
+                .comment("Chance for each generated wildcard gun to roll PF instead of UF (0.02 = 2%). Range 0.0..1.0. Applied by KubeJS.")
                 .defineInRange(PREFUSED_CHANCE_KEY, 0.02, 0.0, 1.0);
         PREFUSED_MARKER_PREFIX = builder
-                .comment("Prefix for PF serials and markers. Default is \"PF-\". 1-16 characters, no spaces.")
-                .comment("Applies to newly generated loot; existing PF guns keep their stamped serial.")
+                .comment("Text placed at the start of every new PF serial. Example: 'PF-' gives PF-018F4939; 'RX-' gives RX-018F4939.")
+                .comment("1-16 characters, no spaces. Only affects newly generated loot; existing PF guns keep their stamped serial.")
                 .comment("Loot-table changes take effect on the next world load or datapack reload.")
                 .define(PREFUSED_MARKER_PREFIX_KEY, "PF-");
-        PREFUSED_NAME_SUFFIX = builder
-                .comment("Short tier label for PF display. Default is \"PF\". 1-16 characters.")
-                .define(PREFUSED_NAME_SUFFIX_KEY, "PF");
         PREFUSED_MAX_FUSION_CAP = builder
-                .comment("Maximum PF fusion cap reachable with dragon heads. Base cap is 3; allowed range 3..64; default 7.")
+                .comment("Maximum PF fusion level reachable with dragon heads. Base cap is 3; range 3..64; default 7. Applied by KubeJS anvil fusion.")
                 .defineInRange(PREFUSED_MAX_FUSION_CAP_KEY, 7, 3, 64);
         PREFUSED_DRAGON_HEAD_XP_COST = builder
-                .comment("XP level cost for one PF dragon-head cap upgrade. Allowed range 1..300; default 39.")
+                .comment("XP level cost for one PF dragon-head cap upgrade. Range 1..300; default 39. Applied by KubeJS anvil fusion.")
                 .defineInRange(PREFUSED_DRAGON_HEAD_XP_COST_KEY, 39, 1, 300);
         PREFUSED_BONUS_PERCENT_MIN = builder
-                .comment("Minimum PF pre-baked bonus as a fraction of each gun base stat (0.08 = 8%). Allowed range 0.0..1.0.")
+                .comment("Minimum PF baked stat bonus as a fraction of the gun's base stats (0.08 = +8%). Range 0.0..1.0.")
+                .comment("Folded into new PF guns' baked damage/armor-pierce/headshot/pierce/velocity during loot generation.")
                 .defineInRange(PREFUSED_BONUS_PERCENT_MIN_KEY, 0.08, 0.0, 1.0);
         PREFUSED_BONUS_PERCENT_MAX = builder
-                .comment("Maximum PF pre-baked bonus as a fraction of each gun base stat (0.16 = 16%). Allowed range 0.0..1.0.")
+                .comment("Maximum PF baked stat bonus as a fraction of the gun's base stats (0.16 = +16%). Range 0.0..1.0.")
                 .defineInRange(PREFUSED_BONUS_PERCENT_MAX_KEY, 0.16, 0.0, 1.0);
         builder.pop();
 
@@ -341,16 +334,8 @@ public final class Config {
     }
 
     public static String getUnfusedNameSuffix() {
-        String raw;
-        if (specLoaded()) {
-            raw = UNFUSED_NAME_SUFFIX.get();
-        } else {
-            ServerConfigFileReader.Snapshot snapshot = getFallbackSnapshot();
-            raw = snapshot != null
-                    ? snapshot.getString(UNFUSED_SECTION, UNFUSED_NAME_SUFFIX_KEY, "UF")
-                    : "UF";
-        }
-        return sanitizeSuffix(raw, "UF");
+        // Legacy accessor: nameSuffix no longer affects item names (the stamped serial is used).
+        return "UF";
     }
 
     public static boolean isPrefusedGunsEnabled() {
@@ -385,16 +370,8 @@ public final class Config {
     }
 
     public static String getPrefusedNameSuffix() {
-        String raw;
-        if (specLoaded()) {
-            raw = PREFUSED_NAME_SUFFIX.get();
-        } else {
-            ServerConfigFileReader.Snapshot snapshot = getFallbackSnapshot();
-            raw = snapshot != null
-                    ? snapshot.getString(PREFUSED_SECTION, PREFUSED_NAME_SUFFIX_KEY, "PF")
-                    : "PF";
-        }
-        return sanitizeSuffix(raw, "PF");
+        // Legacy accessor: nameSuffix no longer affects item names (the stamped serial is used).
+        return "PF";
     }
 
     public static int getPrefusedMaxFusionCap() {

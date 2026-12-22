@@ -152,6 +152,11 @@ public class ServerValueEditScreen extends Screen {
         StringBuilder hint = new StringBuilder("Default: ").append(formatValue(entry.defaultValue()));
         if (entry.min() != null && entry.max() != null) {
             hint.append("   Range: ").append(entry.min()).append("..").append(entry.max());
+            java.util.List<String> path = entry.value().getPath();
+            String key = path.isEmpty() ? "" : path.get(path.size() - 1);
+            if ("bonusPercentMin".equals(key) || "bonusPercentMax".equals(key) || "chance".equals(key)) {
+                hint.append("   (0.02 = 2%)");
+            }
         } else {
             String constraint = ServerConfigValidation.labelConstraintHint(entry.value().getPath());
             if (!constraint.isEmpty()) {
