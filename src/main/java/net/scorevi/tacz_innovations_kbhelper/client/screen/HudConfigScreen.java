@@ -22,6 +22,7 @@ public class HudConfigScreen extends Screen {
     private static final int COLOR_BUTTON_WIDTH = 86;
     private static final int MAX_ROWS = 6;
     private static final int SIDEBAR_WIDTH = 112;
+    private static final int CONTENT_TOP = 38;
 
     private final Screen parent;
     private Category category = Category.GENERAL;
@@ -47,7 +48,7 @@ public class HudConfigScreen extends Screen {
         swatchRows.clear();
 
         panelWidth = Math.min(460, this.width - 16);
-        panelHeight = 36 + MAX_ROWS * ROW_HEIGHT + 34;
+        panelHeight = CONTENT_TOP + MAX_ROWS * ROW_HEIGHT + 34;
         panelLeft = (this.width - panelWidth) / 2;
         panelTop = (this.height - panelHeight) / 2;
         mainLeft = panelLeft + SIDEBAR_WIDTH;
@@ -56,7 +57,7 @@ public class HudConfigScreen extends Screen {
         Category[] categories = Category.values();
         for (int i = 0; i < categories.length; i++) {
             Category target = categories[i];
-            int y = panelTop + 36 + i * 24;
+            int y = panelTop + CONTENT_TOP + i * 24;
             addRenderableWidget(Button.builder(Component.literal(target.label), button -> {
                 if (category != target) {
                     category = target;
@@ -129,7 +130,7 @@ public class HudConfigScreen extends Screen {
     }
 
     private int rowTop(int rowIndex) {
-        return panelTop + 36 + rowIndex * ROW_HEIGHT;
+        return panelTop + CONTENT_TOP + rowIndex * ROW_HEIGHT;
     }
 
     private static Component toggleLabel(boolean enabled) {
@@ -154,12 +155,12 @@ public class HudConfigScreen extends Screen {
 
         String titleText = this.title.getString();
         graphics.drawString(this.font, titleText,
-                panelLeft + (panelWidth - this.font.width(titleText)) / 2, panelTop + 12, 0xFFFFFF);
+                panelLeft + (panelWidth - this.font.width(titleText)) / 2, panelTop + 10, 0xFFFFFF);
         graphics.drawString(this.font, category.label,
-                mainLeft + 16, panelTop + 12, 0xFFD37F);
+                mainLeft + 16, panelTop + 23, 0xFFD37F);
 
         int activeIndex = category.ordinal();
-        int activeY = panelTop + 36 + activeIndex * 24;
+        int activeY = panelTop + CONTENT_TOP + activeIndex * 24;
         graphics.fill(panelLeft + 4, activeY, panelLeft + 7, activeY + 20, 0xFF66CCFF);
 
         super.render(graphics, mouseX, mouseY, partialTick);
