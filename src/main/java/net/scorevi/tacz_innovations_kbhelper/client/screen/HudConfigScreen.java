@@ -219,6 +219,8 @@ public class HudConfigScreen extends Screen {
         graphics.drawString(this.font, "08", cursorX, textY, ClientConfig.getHudLowAmmoColor());
         cursorX += this.font.width("08") + 5;
         graphics.drawString(this.font, "99", cursorX, textY, ClientConfig.getHudInventoryAmmoColor());
+        cursorX += this.font.width("99") + 5;
+        graphics.drawString(this.font, "DMY", cursorX, textY, ClientConfig.getHudDummyAmmoColor());
     }
 
     @Override

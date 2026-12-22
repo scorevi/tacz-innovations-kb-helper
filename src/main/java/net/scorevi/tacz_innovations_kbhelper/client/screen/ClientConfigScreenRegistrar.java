@@ -11,6 +11,6 @@ public final class ClientConfigScreenRegistrar {
 
     public static void register(ModContainer modContainer) {
         modContainer.registerExtensionPoint(IConfigScreenFactory.class,
-                (IConfigScreenFactory) (container, parent) -> new HudConfigScreen(parent));
+                (IConfigScreenFactory) (container, parent) -> new KbConfigHomeScreen(parent));
     }
 }
