@@ -1,7 +1,13 @@
 package net.scorevi.tacz_innovations_kbhelper.config;
 
+import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforge.common.ModConfigSpec;
+import net.scorevi.tacz_innovations_kbhelper.core.ServerConfigFileReader;
 import net.scorevi.tacz_innovations_kbhelper.core.TierLabelRules;
+
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 
 public final class Config {
 
@@ -116,6 +122,7 @@ public final class Config {
         UNFUSED_MARKER_PREFIX = builder
                 .comment("Prefix for UF serials and markers. Default is \"UF-\". 1-16 characters, no spaces.")
                 .comment("Applies to newly generated loot; existing UF guns keep their stamped serial.")
+                .comment("Loot-table changes take effect on the next world load or datapack reload.")
                 .define(UNFUSED_MARKER_PREFIX_KEY, "UF-");
         UNFUSED_NAME_SUFFIX = builder
                 .comment("Short tier label for UF display. Default is \"UF\". 1-16 characters.")
@@ -138,6 +145,7 @@ public final class Config {
         PREFUSED_MARKER_PREFIX = builder
                 .comment("Prefix for PF serials and markers. Default is \"PF-\". 1-16 characters, no spaces.")
                 .comment("Applies to newly generated loot; existing PF guns keep their stamped serial.")
+                .comment("Loot-table changes take effect on the next world load or datapack reload.")
                 .define(PREFUSED_MARKER_PREFIX_KEY, "PF-");
         PREFUSED_NAME_SUFFIX = builder
                 .comment("Short tier label for PF display. Default is \"PF\". 1-16 characters.")
@@ -162,178 +170,275 @@ public final class Config {
     private Config() {
     }
 
-    public static boolean isAmmoCapacityBonusEnabled() {
-        if (SPEC == null || !SPEC.isLoaded()) {
-            return false;
-        }
-        return ENABLE_AMMO_CAPACITY_BONUS.get();
-    }
+    private static final String SERVER_CONFIG_FILE_NAME = "tacz_innovations_kbhelper-server.toml";
+    private static final String UNFUSED_SECTION = "unfusedGuns";
+    private static final String PREFUSED_SECTION = "prefusedGuns";
 
-    public static int getMaxAmmoCapacityBonus() {
-        if (SPEC == null || !SPEC.isLoaded()) {
-            return 0;
-        }
-        return clampInt(MAX_AMMO_CAPACITY_BONUS.get(), 0, 10000);
-    }
+    private static volatile ServerConfigFileReader.Snapshot fallbackSnapshot;
+    private static volatile long fallbackLastModified = -1L;
 
-    public static boolean isMagazineCapacityBonusEnabled() {
-        if (SPEC == null || !SPEC.isLoaded()) {
-            return false;
-        }
-        return ENABLE_MAGAZINE_CAPACITY_BONUS.get();
-    }
-
-    public static double getMaxMagazineCapacityBonusPercent() {
-        if (SPEC == null || !SPEC.isLoaded()) {
-            return 0.0;
-        }
-        return clampDouble(MAX_MAGAZINE_CAPACITY_BONUS_PERCENT.get(), 0.0, 10.0);
-    }
-
-    public static boolean isMagazineTierOverrideEnabled() {
-        if (SPEC == null || !SPEC.isLoaded()) {
-            return false;
-        }
-        return ENABLE_MAGAZINE_TIER_OVERRIDE.get();
-    }
-
-    public static int getMaxMagazineTierOverride() {
-        if (SPEC == null || !SPEC.isLoaded()) {
-            return 0;
-        }
-        return clampInt(MAX_MAGAZINE_TIER_OVERRIDE.get(), 1, 3);
-    }
-
-    public static boolean isImmutableStatBonusEnabled() {
-        if (SPEC == null || !SPEC.isLoaded()) {
-            return false;
-        }
-        return ENABLE_IMMUTABLE_STAT_BONUS.get();
-    }
-
-    public static double getMaxReloadTimeReduction() {
-        if (SPEC == null || !SPEC.isLoaded()) {
-            return 0.0;
-        }
-        return clampDouble(MAX_RELOAD_TIME_REDUCTION.get(), 0.0, 0.9);
-    }
-
-    public static double getMaxBoltTimeReduction() {
-        if (SPEC == null || !SPEC.isLoaded()) {
-            return 0.0;
-        }
-        return clampDouble(MAX_BOLT_TIME_REDUCTION.get(), 0.0, 0.9);
-    }
-
-    public static double getMaxSprintTimeReduction() {
-        if (SPEC == null || !SPEC.isLoaded()) {
-            return 0.0;
-        }
-        return clampDouble(MAX_SPRINT_TIME_REDUCTION.get(), 0.0, 0.9);
-    }
-
-    public static double getMaxDrawTimeReduction() {
-        if (SPEC == null || !SPEC.isLoaded()) {
-            return 0.0;
-        }
-        return clampDouble(MAX_DRAW_TIME_REDUCTION.get(), 0.0, 0.9);
-    }
-
-    public static boolean isTierConfigLoaded() {
+    private static boolean specLoaded() {
         return SPEC != null && SPEC.isLoaded();
     }
 
-    public static boolean isUnfusedGunsEnabled() {
-        if (SPEC == null || !SPEC.isLoaded()) {
-            return false;
+    private static ServerConfigFileReader.Snapshot getFallbackSnapshot() {
+        try {
+            Path path = FMLPaths.CONFIGDIR.get().resolve(SERVER_CONFIG_FILE_NAME);
+            if (!Files.isRegularFile(path)) {
+                fallbackSnapshot = null;
+                fallbackLastModified = -1L;
+                return null;
+            }
+            long modified = Files.getLastModifiedTime(path).toMillis();
+            ServerConfigFileReader.Snapshot snapshot = fallbackSnapshot;
+            if (snapshot != null && modified == fallbackLastModified) {
+                return snapshot;
+            }
+            snapshot = ServerConfigFileReader.parse(Files.readString(path, StandardCharsets.UTF_8));
+            fallbackSnapshot = snapshot;
+            fallbackLastModified = modified;
+            return snapshot;
+        } catch (Throwable t) {
+            return null;
         }
-        return UNFUSED_ENABLED.get();
+    }
+
+    public static boolean isAmmoCapacityBonusEnabled() {
+        if (specLoaded()) {
+            return ENABLE_AMMO_CAPACITY_BONUS.get();
+        }
+        ServerConfigFileReader.Snapshot snapshot = getFallbackSnapshot();
+        return snapshot != null && snapshot.getBoolean("", ENABLE_AMMO_CAPACITY_BONUS_KEY, false);
+    }
+
+    public static int getMaxAmmoCapacityBonus() {
+        if (specLoaded()) {
+            return clampInt(MAX_AMMO_CAPACITY_BONUS.get(), 0, 10000);
+        }
+        ServerConfigFileReader.Snapshot snapshot = getFallbackSnapshot();
+        return snapshot != null
+                ? clampInt(snapshot.getInt("", MAX_AMMO_CAPACITY_BONUS_KEY, 0), 0, 10000)
+                : 0;
+    }
+
+    public static boolean isMagazineCapacityBonusEnabled() {
+        if (specLoaded()) {
+            return ENABLE_MAGAZINE_CAPACITY_BONUS.get();
+        }
+        ServerConfigFileReader.Snapshot snapshot = getFallbackSnapshot();
+        return snapshot != null && snapshot.getBoolean("", ENABLE_MAGAZINE_CAPACITY_BONUS_KEY, false);
+    }
+
+    public static double getMaxMagazineCapacityBonusPercent() {
+        if (specLoaded()) {
+            return clampDouble(MAX_MAGAZINE_CAPACITY_BONUS_PERCENT.get(), 0.0, 10.0);
+        }
+        ServerConfigFileReader.Snapshot snapshot = getFallbackSnapshot();
+        return snapshot != null
+                ? clampDouble(snapshot.getDouble("", MAX_MAGAZINE_CAPACITY_BONUS_PERCENT_KEY, 0.0), 0.0, 10.0)
+                : 0.0;
+    }
+
+    public static boolean isMagazineTierOverrideEnabled() {
+        if (specLoaded()) {
+            return ENABLE_MAGAZINE_TIER_OVERRIDE.get();
+        }
+        ServerConfigFileReader.Snapshot snapshot = getFallbackSnapshot();
+        return snapshot != null && snapshot.getBoolean("", ENABLE_MAGAZINE_TIER_OVERRIDE_KEY, false);
+    }
+
+    public static int getMaxMagazineTierOverride() {
+        if (specLoaded()) {
+            return clampInt(MAX_MAGAZINE_TIER_OVERRIDE.get(), 1, 3);
+        }
+        ServerConfigFileReader.Snapshot snapshot = getFallbackSnapshot();
+        return snapshot != null
+                ? clampInt(snapshot.getInt("", MAX_MAGAZINE_TIER_OVERRIDE_KEY, 0), 1, 3)
+                : 0;
+    }
+
+    public static boolean isImmutableStatBonusEnabled() {
+        if (specLoaded()) {
+            return ENABLE_IMMUTABLE_STAT_BONUS.get();
+        }
+        ServerConfigFileReader.Snapshot snapshot = getFallbackSnapshot();
+        return snapshot != null && snapshot.getBoolean("", ENABLE_IMMUTABLE_STAT_BONUS_KEY, false);
+    }
+
+    public static double getMaxReloadTimeReduction() {
+        return readReduction(MAX_RELOAD_TIME_REDUCTION, MAX_RELOAD_TIME_REDUCTION_KEY);
+    }
+
+    public static double getMaxBoltTimeReduction() {
+        return readReduction(MAX_BOLT_TIME_REDUCTION, MAX_BOLT_TIME_REDUCTION_KEY);
+    }
+
+    public static double getMaxSprintTimeReduction() {
+        return readReduction(MAX_SPRINT_TIME_REDUCTION, MAX_SPRINT_TIME_REDUCTION_KEY);
+    }
+
+    public static double getMaxDrawTimeReduction() {
+        return readReduction(MAX_DRAW_TIME_REDUCTION, MAX_DRAW_TIME_REDUCTION_KEY);
+    }
+
+    private static double readReduction(ModConfigSpec.DoubleValue specValue, String key) {
+        if (specLoaded()) {
+            return clampDouble(specValue.get(), 0.0, 0.9);
+        }
+        ServerConfigFileReader.Snapshot snapshot = getFallbackSnapshot();
+        return snapshot != null
+                ? clampDouble(snapshot.getDouble("", key, 0.0), 0.0, 0.9)
+                : 0.0;
+    }
+
+    public static boolean isTierConfigLoaded() {
+        return specLoaded() || getFallbackSnapshot() != null;
+    }
+
+    public static boolean isUnfusedGunsEnabled() {
+        if (specLoaded()) {
+            return UNFUSED_ENABLED.get();
+        }
+        ServerConfigFileReader.Snapshot snapshot = getFallbackSnapshot();
+        return snapshot != null && snapshot.getBoolean(UNFUSED_SECTION, UNFUSED_ENABLED_KEY, true);
     }
 
     public static double getUnfusedBonusPercentMin() {
-        if (SPEC == null || !SPEC.isLoaded()) {
-            return 0.02;
+        if (specLoaded()) {
+            return clampDouble(UNFUSED_BONUS_PERCENT_MIN.get(), 0.0, 1.0);
         }
-        return clampDouble(UNFUSED_BONUS_PERCENT_MIN.get(), 0.0, 1.0);
+        ServerConfigFileReader.Snapshot snapshot = getFallbackSnapshot();
+        return snapshot != null
+                ? clampDouble(snapshot.getDouble(UNFUSED_SECTION, UNFUSED_BONUS_PERCENT_MIN_KEY, 0.02), 0.0, 1.0)
+                : 0.02;
     }
 
     public static double getUnfusedBonusPercentMax() {
-        if (SPEC == null || !SPEC.isLoaded()) {
-            return 0.05;
-        }
         double min = getUnfusedBonusPercentMin();
-        return Math.max(min, clampDouble(UNFUSED_BONUS_PERCENT_MAX.get(), 0.0, 1.0));
+        double rawMax;
+        if (specLoaded()) {
+            rawMax = UNFUSED_BONUS_PERCENT_MAX.get();
+        } else {
+            ServerConfigFileReader.Snapshot snapshot = getFallbackSnapshot();
+            rawMax = snapshot != null
+                    ? snapshot.getDouble(UNFUSED_SECTION, UNFUSED_BONUS_PERCENT_MAX_KEY, 0.05)
+                    : 0.05;
+        }
+        return Math.max(min, clampDouble(rawMax, 0.0, 1.0));
     }
 
     public static String getUnfusedMarkerPrefix() {
-        if (SPEC == null || !SPEC.isLoaded()) {
-            return "UF-";
+        String raw;
+        if (specLoaded()) {
+            raw = UNFUSED_MARKER_PREFIX.get();
+        } else {
+            ServerConfigFileReader.Snapshot snapshot = getFallbackSnapshot();
+            raw = snapshot != null
+                    ? snapshot.getString(UNFUSED_SECTION, UNFUSED_MARKER_PREFIX_KEY, "UF-")
+                    : "UF-";
         }
-        return sanitizeMarkerPrefix(UNFUSED_MARKER_PREFIX.get(), "UF-");
+        return sanitizeMarkerPrefix(raw, "UF-");
     }
 
     public static String getUnfusedNameSuffix() {
-        if (SPEC == null || !SPEC.isLoaded()) {
-            return "UF";
+        String raw;
+        if (specLoaded()) {
+            raw = UNFUSED_NAME_SUFFIX.get();
+        } else {
+            ServerConfigFileReader.Snapshot snapshot = getFallbackSnapshot();
+            raw = snapshot != null
+                    ? snapshot.getString(UNFUSED_SECTION, UNFUSED_NAME_SUFFIX_KEY, "UF")
+                    : "UF";
         }
-        return sanitizeSuffix(UNFUSED_NAME_SUFFIX.get(), "UF");
+        return sanitizeSuffix(raw, "UF");
     }
 
     public static boolean isPrefusedGunsEnabled() {
-        if (SPEC == null || !SPEC.isLoaded()) {
-            return false;
+        if (specLoaded()) {
+            return PREFUSED_ENABLED.get();
         }
-        return PREFUSED_ENABLED.get();
+        ServerConfigFileReader.Snapshot snapshot = getFallbackSnapshot();
+        return snapshot != null && snapshot.getBoolean(PREFUSED_SECTION, PREFUSED_ENABLED_KEY, true);
     }
 
     public static double getPrefusedChance() {
-        if (SPEC == null || !SPEC.isLoaded()) {
-            return 0.0;
+        if (specLoaded()) {
+            return clampDouble(PREFUSED_CHANCE.get(), 0.0, 1.0);
         }
-        return clampDouble(PREFUSED_CHANCE.get(), 0.0, 1.0);
+        ServerConfigFileReader.Snapshot snapshot = getFallbackSnapshot();
+        return snapshot != null
+                ? clampDouble(snapshot.getDouble(PREFUSED_SECTION, PREFUSED_CHANCE_KEY, 0.02), 0.0, 1.0)
+                : 0.02;
     }
 
     public static String getPrefusedMarkerPrefix() {
-        if (SPEC == null || !SPEC.isLoaded()) {
-            return "PF-";
+        String raw;
+        if (specLoaded()) {
+            raw = PREFUSED_MARKER_PREFIX.get();
+        } else {
+            ServerConfigFileReader.Snapshot snapshot = getFallbackSnapshot();
+            raw = snapshot != null
+                    ? snapshot.getString(PREFUSED_SECTION, PREFUSED_MARKER_PREFIX_KEY, "PF-")
+                    : "PF-";
         }
-        return sanitizeMarkerPrefix(PREFUSED_MARKER_PREFIX.get(), "PF-");
+        return sanitizeMarkerPrefix(raw, "PF-");
     }
 
     public static String getPrefusedNameSuffix() {
-        if (SPEC == null || !SPEC.isLoaded()) {
-            return "PF";
+        String raw;
+        if (specLoaded()) {
+            raw = PREFUSED_NAME_SUFFIX.get();
+        } else {
+            ServerConfigFileReader.Snapshot snapshot = getFallbackSnapshot();
+            raw = snapshot != null
+                    ? snapshot.getString(PREFUSED_SECTION, PREFUSED_NAME_SUFFIX_KEY, "PF")
+                    : "PF";
         }
-        return sanitizeSuffix(PREFUSED_NAME_SUFFIX.get(), "PF");
+        return sanitizeSuffix(raw, "PF");
     }
 
     public static int getPrefusedMaxFusionCap() {
-        if (SPEC == null || !SPEC.isLoaded()) {
-            return 7;
+        if (specLoaded()) {
+            return clampInt(PREFUSED_MAX_FUSION_CAP.get(), 3, 64);
         }
-        return clampInt(PREFUSED_MAX_FUSION_CAP.get(), 3, 64);
+        ServerConfigFileReader.Snapshot snapshot = getFallbackSnapshot();
+        return snapshot != null
+                ? clampInt(snapshot.getInt(PREFUSED_SECTION, PREFUSED_MAX_FUSION_CAP_KEY, 7), 3, 64)
+                : 7;
     }
 
     public static int getPrefusedDragonHeadXpCost() {
-        if (SPEC == null || !SPEC.isLoaded()) {
-            return 39;
+        if (specLoaded()) {
+            return clampInt(PREFUSED_DRAGON_HEAD_XP_COST.get(), 1, 300);
         }
-        return clampInt(PREFUSED_DRAGON_HEAD_XP_COST.get(), 1, 300);
+        ServerConfigFileReader.Snapshot snapshot = getFallbackSnapshot();
+        return snapshot != null
+                ? clampInt(snapshot.getInt(PREFUSED_SECTION, PREFUSED_DRAGON_HEAD_XP_COST_KEY, 39), 1, 300)
+                : 39;
     }
 
     public static double getPrefusedBonusPercentMin() {
-        if (SPEC == null || !SPEC.isLoaded()) {
-            return 0.08;
+        if (specLoaded()) {
+            return clampDouble(PREFUSED_BONUS_PERCENT_MIN.get(), 0.0, 1.0);
         }
-        return clampDouble(PREFUSED_BONUS_PERCENT_MIN.get(), 0.0, 1.0);
+        ServerConfigFileReader.Snapshot snapshot = getFallbackSnapshot();
+        return snapshot != null
+                ? clampDouble(snapshot.getDouble(PREFUSED_SECTION, PREFUSED_BONUS_PERCENT_MIN_KEY, 0.08), 0.0, 1.0)
+                : 0.08;
     }
 
     public static double getPrefusedBonusPercentMax() {
-        if (SPEC == null || !SPEC.isLoaded()) {
-            return 0.16;
-        }
         double min = getPrefusedBonusPercentMin();
-        return Math.max(min, clampDouble(PREFUSED_BONUS_PERCENT_MAX.get(), 0.0, 1.0));
+        double rawMax;
+        if (specLoaded()) {
+            rawMax = PREFUSED_BONUS_PERCENT_MAX.get();
+        } else {
+            ServerConfigFileReader.Snapshot snapshot = getFallbackSnapshot();
+            rawMax = snapshot != null
+                    ? snapshot.getDouble(PREFUSED_SECTION, PREFUSED_BONUS_PERCENT_MAX_KEY, 0.16)
+                    : 0.16;
+        }
+        return Math.max(min, clampDouble(rawMax, 0.0, 1.0));
     }
 
     private static int clampInt(int value, int min, int max) {
