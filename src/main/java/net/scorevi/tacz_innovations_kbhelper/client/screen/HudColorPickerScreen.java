@@ -3,6 +3,7 @@ package net.scorevi.tacz_innovations_kbhelper.client.screen;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.scorevi.tacz_innovations_kbhelper.core.HudPalette;
@@ -222,7 +223,9 @@ public class HudColorPickerScreen extends Screen {
             graphics.drawString(this.font, errorMessage.getString(), panelLeft + 16, panelTop + errorRowTop, 0xFF5555);
         }
 
-        super.render(graphics, mouseX, mouseY, partialTick);
+        for (Renderable renderable : this.renderables) {
+            renderable.render(graphics, mouseX, mouseY, partialTick);
+        }
     }
 
     @Override

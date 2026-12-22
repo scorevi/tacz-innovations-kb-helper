@@ -2,6 +2,7 @@ package net.scorevi.tacz_innovations_kbhelper.client.screen;
 
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.network.chat.Component;
@@ -153,9 +154,13 @@ public class HudConfigScreen extends Screen {
         graphics.fill(panelLeft, panelTop, panelLeft + SIDEBAR_WIDTH, panelTop + panelHeight, 0xE0181818);
         graphics.fill(mainLeft, panelTop + 6, mainLeft + 1, panelTop + panelHeight - 6, 0x40FFFFFF);
 
+        String sidebarTitle = "Categories";
+        graphics.drawString(this.font, sidebarTitle,
+                panelLeft + (SIDEBAR_WIDTH - this.font.width(sidebarTitle)) / 2, panelTop + 10, 0x9A9A9A);
         String titleText = this.title.getString();
+        int mainWidth = panelWidth - SIDEBAR_WIDTH;
         graphics.drawString(this.font, titleText,
-                panelLeft + (panelWidth - this.font.width(titleText)) / 2, panelTop + 10, 0xFFFFFF);
+                mainLeft + (mainWidth - this.font.width(titleText)) / 2, panelTop + 10, 0xFFFFFF);
         graphics.drawString(this.font, category.label,
                 mainLeft + 16, panelTop + 23, 0xFFD37F);
 
@@ -163,7 +168,9 @@ public class HudConfigScreen extends Screen {
         int activeY = panelTop + CONTENT_TOP + activeIndex * 24;
         graphics.fill(panelLeft + 4, activeY, panelLeft + 7, activeY + 20, 0xFF66CCFF);
 
-        super.render(graphics, mouseX, mouseY, partialTick);
+        for (Renderable renderable : this.renderables) {
+            renderable.render(graphics, mouseX, mouseY, partialTick);
+        }
 
         for (LabelRow row : labelRows) {
             graphics.drawString(this.font, row.text(), row.x(), row.y(), 0xE8E8E8);
