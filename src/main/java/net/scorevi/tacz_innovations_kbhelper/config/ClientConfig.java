@@ -46,57 +46,55 @@ public final class ClientConfig {
 
     static {
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
-        builder.push("hud");
         ENABLE_HUD_READABILITY_TWEAKS = builder
-                .comment("Enables client-side readability tweaks for TaCZ's gun ammo HUD (text shadow, optional backdrop, and color overrides).")
+                .comment("HUD readability tweaks: enables client-side readability tweaks for TaCZ's gun ammo HUD (text shadow, optional backdrop, and color overrides).")
                 .comment("Client-only visual change; does not alter game data or TaCZ config. Default is false.")
                 .comment(LIVE_RELOAD_NOTE)
                 .define(ENABLE_HUD_READABILITY_TWEAKS_KEY, false);
         HUD_FORCE_TEXT_SHADOW = builder
-                .comment("Forces a drop shadow behind the current-ammo and reserve-ammo numbers.")
+                .comment("HUD tweak: forces a drop shadow behind the current-ammo and reserve-ammo numbers.")
                 .comment("TaCZ draws these numbers without a shadow, which makes them hard to read on bright backgrounds.")
                 .comment(LIVE_RELOAD_NOTE)
                 .define(HUD_FORCE_TEXT_SHADOW_KEY, true);
         HUD_DRAW_BACKDROP = builder
-                .comment("Draws a translucent dark panel behind the bottom-right gun HUD for contrast.")
+                .comment("HUD tweak: draws a translucent dark panel behind the bottom-right gun HUD for contrast.")
                 .comment(LIVE_RELOAD_NOTE)
                 .define(HUD_DRAW_BACKDROP_KEY, true);
         HUD_BACKDROP_COLOR = builder
-                .comment("Color of the HUD backdrop panel. Format: #RRGGBB (opaque) or #AARRGGBB (with alpha).")
+                .comment("HUD tweak: color of the HUD backdrop panel. Format: #RRGGBB (opaque) or #AARRGGBB (with alpha).")
                 .comment("Default is #80000000 (50% black).")
                 .comment(LIVE_RELOAD_NOTE)
                 .define(HUD_BACKDROP_COLOR_KEY, "#80000000");
         HUD_CURRENT_AMMO_COLOR = builder
-                .comment("Color override for the normal current-ammo number. Format: #RRGGBB or #AARRGGBB.")
+                .comment("HUD tweak: color override for the normal current-ammo number. Format: #RRGGBB or #AARRGGBB.")
                 .comment("Default is #FFFFFF. Empty or invalid values fall back to the default.")
                 .comment(LIVE_RELOAD_NOTE)
                 .define(HUD_CURRENT_AMMO_COLOR_KEY, "#FFFFFF");
         HUD_LOW_AMMO_COLOR = builder
-                .comment("Color override for the low-ammo / overheated current-ammo number. Format: #RRGGBB or #AARRGGBB.")
+                .comment("HUD tweak: color override for the low-ammo / overheated current-ammo number. Format: #RRGGBB or #AARRGGBB.")
                 .comment("Default is #FF5555. Empty or invalid values fall back to the default.")
                 .comment(LIVE_RELOAD_NOTE)
                 .define(HUD_LOW_AMMO_COLOR_KEY, "#FF5555");
         HUD_INVENTORY_AMMO_COLOR = builder
-                .comment("Color override for the current-ammo number of inventory-ammo guns. Format: #RRGGBB or #AARRGGBB.")
+                .comment("HUD tweak: color override for the current-ammo number of inventory-ammo guns. Format: #RRGGBB or #AARRGGBB.")
                 .comment("Default is #FFFF55. Empty or invalid values fall back to the default.")
                 .comment(LIVE_RELOAD_NOTE)
                 .define(HUD_INVENTORY_AMMO_COLOR_KEY, "#FFFF55");
         HUD_DUMMY_AMMO_COLOR = builder
-                .comment("Color override for the dummy-ammo indicator color used by TaCZ. Format: #RRGGBB or #AARRGGBB.")
+                .comment("HUD tweak: color override for the dummy-ammo indicator color used by TaCZ. Format: #RRGGBB or #AARRGGBB.")
                 .comment("Default is #55FFFF. Empty or invalid values fall back to the default.")
                 .comment(LIVE_RELOAD_NOTE)
                 .define(HUD_DUMMY_AMMO_COLOR_KEY, "#55FFFF");
         HUD_RESERVE_AMMO_COLOR = builder
-                .comment("Color override for the reserve-ammo number. Format: #RRGGBB or #AARRGGBB.")
+                .comment("HUD tweak: color override for the reserve-ammo number. Format: #RRGGBB or #AARRGGBB.")
                 .comment("Default is #AAAAAA. Empty or invalid values fall back to the default.")
                 .comment(LIVE_RELOAD_NOTE)
                 .define(HUD_RESERVE_AMMO_COLOR_KEY, "#AAAAAA");
         HUD_SEPARATOR_COLOR = builder
-                .comment("Color override for the vertical separator line between the gun icon and ammo numbers. Format: #RRGGBB or #AARRGGBB.")
+                .comment("HUD tweak: color override for the vertical separator line between the gun icon and ammo numbers. Format: #RRGGBB or #AARRGGBB.")
                 .comment("Default is #FFFFFF. Empty or invalid values fall back to the default.")
                 .comment(LIVE_RELOAD_NOTE)
                 .define(HUD_SEPARATOR_COLOR_KEY, "#FFFFFF");
-        builder.pop();
         SPEC = builder.build();
     }
 

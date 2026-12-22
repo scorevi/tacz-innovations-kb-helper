@@ -14,18 +14,17 @@ class HudClientConfigParserTest {
     void parsesGeneratedTomlWithCommentsAndIndentation() {
         String toml = """
                 # generated file
-                [hud]
-                \t# master toggle
-                \tenableReadabilityTweaks = true
-                \tforceTextShadow = false
-                \tdrawBackdrop = true
-                \tbackdropColor = "#80000000"
-                \tcurrentAmmoColor = "#FFFFFF"
-                \tlowAmmoColor = "#FF5555"
-                \tinventoryAmmoColor = "#FFFF55"
-                \tdummyAmmoColor = "#55FFFF"
-                \treserveAmmoColor = "#AAAAAA"
-                \tseparatorColor = "#00FF00"
+                # master toggle
+                enableReadabilityTweaks = true
+                forceTextShadow = false
+                drawBackdrop = true
+                backdropColor = "#80000000"
+                currentAmmoColor = "#FFFFFF"
+                lowAmmoColor = "#FF5555"
+                inventoryAmmoColor = "#FFFF55"
+                dummyAmmoColor = "#55FFFF"
+                reserveAmmoColor = "#AAAAAA"
+                separatorColor = "#00FF00"
                 """;
         HudClientConfigParser.Values values = HudClientConfigParser.parse(toml);
         assertNotNull(values);
@@ -42,25 +41,26 @@ class HudClientConfigParserTest {
     }
 
     @Test
-    void ignoresOtherSectionsAndTopLevelKeys() {
+    void ignoresOtherSectionsAndParsesTopLevelKeys() {
         String toml = """
                 enableReadabilityTweaks = true
-                [other]
                 currentAmmoColor = "#111111"
-                [hud]
+                [other]
                 currentAmmoColor = "#222222"
+                [hud]
+                lowAmmoColor = "#333333"
                 """;
         HudClientConfigParser.Values values = HudClientConfigParser.parse(toml);
         assertNotNull(values);
-        assertNull(values.enableReadabilityTweaks());
-        assertEquals("#222222", values.currentAmmoColor());
+        assertEquals(Boolean.TRUE, values.enableReadabilityTweaks());
+        assertEquals("#111111", values.currentAmmoColor());
         assertNull(values.lowAmmoColor());
+        assertNull(values.reserveAmmoColor());
     }
 
     @Test
     void invalidBooleansAndMissingKeysReturnNull() {
         String toml = """
-                [hud]
                 enableReadabilityTweaks = maybe
                 forceTextShadow =
                 """;
@@ -75,7 +75,6 @@ class HudClientConfigParserTest {
     @Test
     void handlesInlineCommentsQuotesAndSingleQuotes() {
         String toml = """
-                [hud]
                 enableReadabilityTweaks = true # toggle on
                 currentAmmoColor = '#12AB34' # single quoted
                 backdropColor = "#80000000"
@@ -91,7 +90,7 @@ class HudClientConfigParserTest {
 
     @Test
     void handlesEscapesAndWindowsLineEndings() {
-        String toml = "[hud]\r\ncurrentAmmoColor = \"#FFFFFF\"\r\nlowAmmoColor = \"#00\\\"00\"\r\n";
+        String toml = "currentAmmoColor = \"#FFFFFF\"\r\nlowAmmoColor = \"#00\\\"00\"\r\n";
         HudClientConfigParser.Values values = HudClientConfigParser.parse(toml);
         assertNotNull(values);
         assertEquals("#FFFFFF", values.currentAmmoColor());
@@ -102,7 +101,6 @@ class HudClientConfigParserTest {
     @Test
     void unquotedStringsAndBooleanCaseAreAccepted() {
         String toml = """
-                [ hud ]
                 enableReadabilityTweaks = TRUE
                 forceTextShadow = False
                 dummyAmmoColor = 55FFFF

@@ -2,8 +2,6 @@ package net.scorevi.tacz_innovations_kbhelper.core;
 
 public final class HudClientConfigParser {
 
-    private static final String HUD_SECTION = "hud";
-
     public static final class Values {
         private final Boolean enableReadabilityTweaks;
         private final Boolean forceTextShadow;
@@ -101,7 +99,7 @@ public final class HudClientConfigParser {
                 section = line.substring(1, line.length() - 1).trim();
                 continue;
             }
-            if (!HUD_SECTION.equals(section)) {
+            if (!section.isEmpty()) {
                 continue;
             }
             int eq = line.indexOf('=');
