@@ -17,13 +17,14 @@ import java.util.function.IntSupplier;
 
 public class HudConfigScreen extends Screen {
 
-    private static final int ROW_HEIGHT = 26;
+    private static final int ROW_HEIGHT = 24;
     private static final int ROW_BUTTON_HEIGHT = 18;
     private static final int TOGGLE_WIDTH = 54;
     private static final int COLOR_BUTTON_WIDTH = 86;
     private static final int MAX_ROWS = 6;
     private static final int SIDEBAR_WIDTH = 112;
     private static final int CONTENT_TOP = 38;
+    private static final int FOOTER_AREA = 68;
 
     private final Screen parent;
     private Category category = Category.GENERAL;
@@ -49,7 +50,7 @@ public class HudConfigScreen extends Screen {
         swatchRows.clear();
 
         panelWidth = Math.min(460, this.width - 16);
-        panelHeight = CONTENT_TOP + MAX_ROWS * ROW_HEIGHT + 34;
+        panelHeight = CONTENT_TOP + MAX_ROWS * ROW_HEIGHT + FOOTER_AREA;
         panelLeft = (this.width - panelWidth) / 2;
         panelTop = (this.height - panelHeight) / 2;
         mainLeft = panelLeft + SIDEBAR_WIDTH;
@@ -73,8 +74,16 @@ public class HudConfigScreen extends Screen {
             case AMMO_COLORS -> buildAmmoColorOptions();
         }
 
+        int mainWidth = panelWidth - SIDEBAR_WIDTH;
+        int footerButtonWidth = 80 + 8 + 104;
+        int footerStartX = mainLeft + (mainWidth - footerButtonWidth) / 2;
+        int footerY = panelTop + panelHeight - 28;
+        addRenderableWidget(Button.builder(Component.literal("Reset Defaults"), button -> {
+            ClientConfig.resetHudDefaults();
+            rebuildWidgets();
+        }).bounds(footerStartX, footerY, 104, 20).build());
         addRenderableWidget(Button.builder(Component.literal("Done"), button -> onClose())
-                .bounds(panelLeft + (panelWidth - 90) / 2, panelTop + panelHeight - 28, 90, 20)
+                .bounds(footerStartX + 112, footerY, 80, 20)
                 .build());
     }
 
@@ -109,25 +118,25 @@ public class HudConfigScreen extends Screen {
 
     private void addToggleRow(int rowIndex, String label, BooleanSupplier getter, Consumer<Boolean> setter) {
         int rowY = rowTop(rowIndex);
-        labelRows.add(new LabelRow(label, mainLeft + 16, rowY + 9));
+        labelRows.add(new LabelRow(label, mainLeft + 16, rowY + 8));
         int buttonX = mainRight - 18 - TOGGLE_WIDTH;
         addRenderableWidget(Button.builder(toggleLabel(getter.getAsBoolean()), button -> {
             boolean next = !getter.getAsBoolean();
             setter.accept(next);
             button.setMessage(toggleLabel(next));
-        }).bounds(buttonX, rowY + 4, TOGGLE_WIDTH, ROW_BUTTON_HEIGHT).build());
+        }).bounds(buttonX, rowY + 3, TOGGLE_WIDTH, ROW_BUTTON_HEIGHT).build());
     }
 
     private void addColorRow(int rowIndex, String label, IntSupplier getter, IntConsumer setter, boolean allowAlpha) {
         int rowY = rowTop(rowIndex);
-        labelRows.add(new LabelRow(label, mainLeft + 16, rowY + 9));
+        labelRows.add(new LabelRow(label, mainLeft + 16, rowY + 8));
         int buttonX = mainRight - 18 - COLOR_BUTTON_WIDTH;
         int current = getter.getAsInt();
         addRenderableWidget(Button.builder(Component.literal(formatHex(current, allowAlpha)), button ->
                 this.minecraft.setScreen(new HudColorPickerScreen(this, Component.literal(label),
                         getter.getAsInt(), allowAlpha, setter::accept)))
-                .bounds(buttonX, rowY + 4, COLOR_BUTTON_WIDTH, ROW_BUTTON_HEIGHT).build());
-        swatchRows.add(new SwatchRow(buttonX - 18, rowY + 7, 14, getter));
+                .bounds(buttonX, rowY + 3, COLOR_BUTTON_WIDTH, ROW_BUTTON_HEIGHT).build());
+        swatchRows.add(new SwatchRow(buttonX - 18, rowY + 5, 14, getter));
     }
 
     private int rowTop(int rowIndex) {
@@ -168,6 +177,16 @@ public class HudConfigScreen extends Screen {
         int activeY = panelTop + CONTENT_TOP + activeIndex * 24;
         graphics.fill(panelLeft + 4, activeY, panelLeft + 7, activeY + 20, 0xFF66CCFF);
 
+        int previewLeft = mainLeft + 16;
+        int previewWidth = mainRight - 18 - previewLeft;
+        int previewY = panelTop + CONTENT_TOP + MAX_ROWS * ROW_HEIGHT + 6;
+        if (category == Category.GENERAL) {
+            graphics.drawString(this.font, "Master switch: HUD tweaks only apply while enabled.",
+                    previewLeft, previewY + 6, 0xA8A8A8);
+        } else {
+            drawHudPreview(graphics, previewLeft, previewY, previewWidth, 22);
+        }
+
         for (Renderable renderable : this.renderables) {
             renderable.render(graphics, mouseX, mouseY, partialTick);
         }
@@ -180,9 +199,26 @@ public class HudConfigScreen extends Screen {
             int y = swatch.y();
             int size = swatch.size();
             graphics.fill(x - 1, y - 1, x + size + 1, y + size + 1, 0xFF000000);
-            graphics.fill(x, y, x + size, y + size, 0xFF6E6E6E);
+            ColorPreviewRenderer.drawCheckerboard(graphics, x, y, size, size, 4);
             graphics.fill(x, y, x + size, y + size, swatch.colorSupplier().getAsInt());
         }
+    }
+
+    private void drawHudPreview(GuiGraphics graphics, int x, int y, int width, int height) {
+        graphics.fill(x - 1, y - 1, x + width + 1, y + height + 1, 0xFF000000);
+        ColorPreviewRenderer.drawCheckerboard(graphics, x, y, width, height, 6);
+        graphics.fill(x, y, x + width, y + height, ClientConfig.getHudBackdropColor());
+        int textY = y + 7;
+        int cursorX = x + 6;
+        graphics.drawString(this.font, "031", cursorX, textY, ClientConfig.getHudCurrentAmmoColor());
+        cursorX += this.font.width("031") + 4;
+        graphics.fill(cursorX, y + 4, cursorX + 1, y + height - 4, ClientConfig.getHudSeparatorColor());
+        cursorX += 5;
+        graphics.drawString(this.font, "120", cursorX, textY, ClientConfig.getHudReserveAmmoColor());
+        cursorX += this.font.width("120") + 5;
+        graphics.drawString(this.font, "08", cursorX, textY, ClientConfig.getHudLowAmmoColor());
+        cursorX += this.font.width("08") + 5;
+        graphics.drawString(this.font, "99", cursorX, textY, ClientConfig.getHudInventoryAmmoColor());
     }
 
     @Override

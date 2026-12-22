@@ -211,7 +211,7 @@ public class HudColorPickerScreen extends Screen {
         int previewWidth = panelWidth - 32;
         int previewY = panelTop + previewTop;
         graphics.fill(previewLeft - 1, previewY - 1, previewLeft + previewWidth + 1, previewY + 37, 0xFF000000);
-        graphics.fill(previewLeft, previewY, previewLeft + previewWidth, previewY + 36, 0xFF6E6E6E);
+        ColorPreviewRenderer.drawCheckerboard(graphics, previewLeft, previewY, previewWidth, 36, 6);
         graphics.fill(previewLeft, previewY, previewLeft + previewWidth, previewY + 36, currentArgb());
         if (!allowAlpha) {
             int sampleX = previewLeft + (previewWidth - this.font.width("Sample 0123")) / 2;

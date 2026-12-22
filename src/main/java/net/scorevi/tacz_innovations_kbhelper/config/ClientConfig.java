@@ -261,6 +261,19 @@ public final class ClientConfig {
         setHudRgbColor(HUD_SEPARATOR_COLOR_KEY, HUD_SEPARATOR_COLOR, rgb);
     }
 
+    public static void resetHudDefaults() {
+        setHudReadabilityTweaks(false);
+        setHudForceTextShadow(true);
+        setHudDrawBackdrop(true);
+        setHudBackdropColor(HudPalette.DEFAULT_BACKDROP_COLOR);
+        setHudCurrentAmmoColor(HudPalette.DEFAULT_CURRENT_AMMO_COLOR);
+        setHudLowAmmoColor(HudPalette.DEFAULT_LOW_AMMO_COLOR);
+        setHudInventoryAmmoColor(HudPalette.DEFAULT_INVENTORY_AMMO_COLOR);
+        setHudDummyAmmoColor(HudPalette.DEFAULT_DUMMY_AMMO_COLOR);
+        setHudReserveAmmoColor(HudPalette.DEFAULT_RESERVE_AMMO_COLOR);
+        setHudSeparatorColor(HudPalette.DEFAULT_SEPARATOR_COLOR);
+    }
+
     private static void setHudRgbColor(String key, ModConfigSpec.ConfigValue<String> specValue, int rgb) {
         String hex = String.format("#%06X", rgb & 0xFFFFFF);
         writeHudValue(key, "\"" + hex + "\"");
