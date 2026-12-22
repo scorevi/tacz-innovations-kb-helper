@@ -1,7 +1,13 @@
 package net.scorevi.tacz_innovations_kbhelper.config;
 
+import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforge.common.ModConfigSpec;
+import net.scorevi.tacz_innovations_kbhelper.core.HudClientConfigParser;
 import net.scorevi.tacz_innovations_kbhelper.core.HudPalette;
+
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 
 public final class ClientConfig {
 
@@ -29,57 +35,66 @@ public final class ClientConfig {
 
     public static final ModConfigSpec SPEC;
 
+    private static final String CLIENT_CONFIG_FILE_NAME = "tacz_innovations_kbhelper-client.toml";
+    private static final String LIVE_RELOAD_NOTE =
+            "Changes take effect live while the game is running (picked up within about a second of saving this file).";
+    private static final long CONFIG_CHECK_INTERVAL_MS = 500L;
+
+    private static volatile HudClientConfigParser.Values liveValues;
+    private static volatile long lastCheckedAtMs;
+    private static volatile long lastObservedModifiedAtMs = -1L;
+
     static {
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
         builder.push("hud");
         ENABLE_HUD_READABILITY_TWEAKS = builder
                 .comment("Enables client-side readability tweaks for TaCZ's gun ammo HUD (text shadow, optional backdrop, and color overrides).")
                 .comment("Client-only visual change; does not alter game data or TaCZ config. Default is false.")
-                .comment("Restart the game after editing this client config for changes to take effect.")
+                .comment(LIVE_RELOAD_NOTE)
                 .define(ENABLE_HUD_READABILITY_TWEAKS_KEY, false);
         HUD_FORCE_TEXT_SHADOW = builder
                 .comment("Forces a drop shadow behind the current-ammo and reserve-ammo numbers.")
                 .comment("TaCZ draws these numbers without a shadow, which makes them hard to read on bright backgrounds.")
-                .comment("Restart the game after editing this client config for changes to take effect.")
+                .comment(LIVE_RELOAD_NOTE)
                 .define(HUD_FORCE_TEXT_SHADOW_KEY, true);
         HUD_DRAW_BACKDROP = builder
                 .comment("Draws a translucent dark panel behind the bottom-right gun HUD for contrast.")
-                .comment("Restart the game after editing this client config for changes to take effect.")
+                .comment(LIVE_RELOAD_NOTE)
                 .define(HUD_DRAW_BACKDROP_KEY, true);
         HUD_BACKDROP_COLOR = builder
                 .comment("Color of the HUD backdrop panel. Format: #RRGGBB (opaque) or #AARRGGBB (with alpha).")
                 .comment("Default is #80000000 (50% black).")
-                .comment("Restart the game after editing this client config for changes to take effect.")
+                .comment(LIVE_RELOAD_NOTE)
                 .define(HUD_BACKDROP_COLOR_KEY, "#80000000");
         HUD_CURRENT_AMMO_COLOR = builder
                 .comment("Color override for the normal current-ammo number. Format: #RRGGBB or #AARRGGBB.")
                 .comment("Default is #FFFFFF. Empty or invalid values fall back to the default.")
-                .comment("Restart the game after editing this client config for changes to take effect.")
+                .comment(LIVE_RELOAD_NOTE)
                 .define(HUD_CURRENT_AMMO_COLOR_KEY, "#FFFFFF");
         HUD_LOW_AMMO_COLOR = builder
                 .comment("Color override for the low-ammo / overheated current-ammo number. Format: #RRGGBB or #AARRGGBB.")
                 .comment("Default is #FF5555. Empty or invalid values fall back to the default.")
-                .comment("Restart the game after editing this client config for changes to take effect.")
+                .comment(LIVE_RELOAD_NOTE)
                 .define(HUD_LOW_AMMO_COLOR_KEY, "#FF5555");
         HUD_INVENTORY_AMMO_COLOR = builder
                 .comment("Color override for the current-ammo number of inventory-ammo guns. Format: #RRGGBB or #AARRGGBB.")
                 .comment("Default is #FFFF55. Empty or invalid values fall back to the default.")
-                .comment("Restart the game after editing this client config for changes to take effect.")
+                .comment(LIVE_RELOAD_NOTE)
                 .define(HUD_INVENTORY_AMMO_COLOR_KEY, "#FFFF55");
         HUD_DUMMY_AMMO_COLOR = builder
                 .comment("Color override for the dummy-ammo indicator color used by TaCZ. Format: #RRGGBB or #AARRGGBB.")
                 .comment("Default is #55FFFF. Empty or invalid values fall back to the default.")
-                .comment("Restart the game after editing this client config for changes to take effect.")
+                .comment(LIVE_RELOAD_NOTE)
                 .define(HUD_DUMMY_AMMO_COLOR_KEY, "#55FFFF");
         HUD_RESERVE_AMMO_COLOR = builder
                 .comment("Color override for the reserve-ammo number. Format: #RRGGBB or #AARRGGBB.")
                 .comment("Default is #AAAAAA. Empty or invalid values fall back to the default.")
-                .comment("Restart the game after editing this client config for changes to take effect.")
+                .comment(LIVE_RELOAD_NOTE)
                 .define(HUD_RESERVE_AMMO_COLOR_KEY, "#AAAAAA");
         HUD_SEPARATOR_COLOR = builder
                 .comment("Color override for the vertical separator line between the gun icon and ammo numbers. Format: #RRGGBB or #AARRGGBB.")
                 .comment("Default is #FFFFFF. Empty or invalid values fall back to the default.")
-                .comment("Restart the game after editing this client config for changes to take effect.")
+                .comment(LIVE_RELOAD_NOTE)
                 .define(HUD_SEPARATOR_COLOR_KEY, "#FFFFFF");
         builder.pop();
         SPEC = builder.build();
@@ -88,7 +103,40 @@ public final class ClientConfig {
     private ClientConfig() {
     }
 
+    private static void refreshLiveValuesIfNeeded() {
+        long now = System.currentTimeMillis();
+        if (now - lastCheckedAtMs < CONFIG_CHECK_INTERVAL_MS) {
+            return;
+        }
+        lastCheckedAtMs = now;
+        try {
+            Path path = FMLPaths.CONFIGDIR.get().resolve(CLIENT_CONFIG_FILE_NAME);
+            if (!Files.isRegularFile(path)) {
+                liveValues = null;
+                lastObservedModifiedAtMs = -1L;
+                return;
+            }
+            long modified = Files.getLastModifiedTime(path).toMillis();
+            if (modified == lastObservedModifiedAtMs && liveValues != null) {
+                return;
+            }
+            HudClientConfigParser.Values parsed = HudClientConfigParser.parse(
+                    Files.readString(path, StandardCharsets.UTF_8));
+            if (parsed != null) {
+                liveValues = parsed;
+                lastObservedModifiedAtMs = modified;
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
     public static boolean isHudReadabilityTweaksEnabled() {
+        refreshLiveValuesIfNeeded();
+        HudClientConfigParser.Values live = liveValues;
+        if (live != null) {
+            Boolean value = live.enableReadabilityTweaks();
+            return value != null ? value : false;
+        }
         if (SPEC == null || !SPEC.isLoaded()) {
             return false;
         }
@@ -96,6 +144,12 @@ public final class ClientConfig {
     }
 
     public static boolean isHudForceTextShadowEnabled() {
+        refreshLiveValuesIfNeeded();
+        HudClientConfigParser.Values live = liveValues;
+        if (live != null) {
+            Boolean value = live.forceTextShadow();
+            return value != null ? value : true;
+        }
         if (SPEC == null || !SPEC.isLoaded()) {
             return false;
         }
@@ -103,6 +157,12 @@ public final class ClientConfig {
     }
 
     public static boolean isHudBackdropEnabled() {
+        refreshLiveValuesIfNeeded();
+        HudClientConfigParser.Values live = liveValues;
+        if (live != null) {
+            Boolean value = live.drawBackdrop();
+            return value != null ? value : true;
+        }
         if (SPEC == null || !SPEC.isLoaded()) {
             return false;
         }
@@ -110,51 +170,50 @@ public final class ClientConfig {
     }
 
     public static int getHudBackdropColor() {
-        if (SPEC == null || !SPEC.isLoaded()) {
-            return HudPalette.DEFAULT_BACKDROP_COLOR;
-        }
-        return HudPalette.parseColorOrDefault(HUD_BACKDROP_COLOR.get(), HudPalette.DEFAULT_BACKDROP_COLOR);
+        return getLiveColor(HUD_BACKDROP_COLOR, HudPalette.DEFAULT_BACKDROP_COLOR, live -> live.backdropColor());
     }
 
     public static int getHudCurrentAmmoColor() {
-        if (SPEC == null || !SPEC.isLoaded()) {
-            return HudPalette.DEFAULT_CURRENT_AMMO_COLOR;
-        }
-        return HudPalette.parseColorOrDefault(HUD_CURRENT_AMMO_COLOR.get(), HudPalette.DEFAULT_CURRENT_AMMO_COLOR);
+        return getLiveColor(HUD_CURRENT_AMMO_COLOR, HudPalette.DEFAULT_CURRENT_AMMO_COLOR,
+                HudClientConfigParser.Values::currentAmmoColor);
     }
 
     public static int getHudLowAmmoColor() {
-        if (SPEC == null || !SPEC.isLoaded()) {
-            return HudPalette.DEFAULT_LOW_AMMO_COLOR;
-        }
-        return HudPalette.parseColorOrDefault(HUD_LOW_AMMO_COLOR.get(), HudPalette.DEFAULT_LOW_AMMO_COLOR);
+        return getLiveColor(HUD_LOW_AMMO_COLOR, HudPalette.DEFAULT_LOW_AMMO_COLOR,
+                HudClientConfigParser.Values::lowAmmoColor);
     }
 
     public static int getHudInventoryAmmoColor() {
-        if (SPEC == null || !SPEC.isLoaded()) {
-            return HudPalette.DEFAULT_INVENTORY_AMMO_COLOR;
-        }
-        return HudPalette.parseColorOrDefault(HUD_INVENTORY_AMMO_COLOR.get(), HudPalette.DEFAULT_INVENTORY_AMMO_COLOR);
+        return getLiveColor(HUD_INVENTORY_AMMO_COLOR, HudPalette.DEFAULT_INVENTORY_AMMO_COLOR,
+                HudClientConfigParser.Values::inventoryAmmoColor);
     }
 
     public static int getHudDummyAmmoColor() {
-        if (SPEC == null || !SPEC.isLoaded()) {
-            return HudPalette.DEFAULT_DUMMY_AMMO_COLOR;
-        }
-        return HudPalette.parseColorOrDefault(HUD_DUMMY_AMMO_COLOR.get(), HudPalette.DEFAULT_DUMMY_AMMO_COLOR);
+        return getLiveColor(HUD_DUMMY_AMMO_COLOR, HudPalette.DEFAULT_DUMMY_AMMO_COLOR,
+                HudClientConfigParser.Values::dummyAmmoColor);
     }
 
     public static int getHudReserveAmmoColor() {
-        if (SPEC == null || !SPEC.isLoaded()) {
-            return HudPalette.DEFAULT_RESERVE_AMMO_COLOR;
-        }
-        return HudPalette.parseColorOrDefault(HUD_RESERVE_AMMO_COLOR.get(), HudPalette.DEFAULT_RESERVE_AMMO_COLOR);
+        return getLiveColor(HUD_RESERVE_AMMO_COLOR, HudPalette.DEFAULT_RESERVE_AMMO_COLOR,
+                HudClientConfigParser.Values::reserveAmmoColor);
     }
 
     public static int getHudSeparatorColor() {
-        if (SPEC == null || !SPEC.isLoaded()) {
-            return HudPalette.DEFAULT_SEPARATOR_COLOR;
+        return getLiveColor(HUD_SEPARATOR_COLOR, HudPalette.DEFAULT_SEPARATOR_COLOR,
+                HudClientConfigParser.Values::separatorColor);
+    }
+
+    private static int getLiveColor(ModConfigSpec.ConfigValue<String> specValue, int defaultColor,
+                                    java.util.function.Function<HudClientConfigParser.Values, String> extractor) {
+        refreshLiveValuesIfNeeded();
+        HudClientConfigParser.Values live = liveValues;
+        if (live != null) {
+            String raw = extractor.apply(live);
+            return raw != null ? HudPalette.parseColorOrDefault(raw, defaultColor) : defaultColor;
         }
-        return HudPalette.parseColorOrDefault(HUD_SEPARATOR_COLOR.get(), HudPalette.DEFAULT_SEPARATOR_COLOR);
+        if (SPEC == null || !SPEC.isLoaded()) {
+            return defaultColor;
+        }
+        return HudPalette.parseColorOrDefault(specValue.get(), defaultColor);
     }
 }
