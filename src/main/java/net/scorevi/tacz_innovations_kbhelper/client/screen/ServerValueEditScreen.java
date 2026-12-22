@@ -99,8 +99,12 @@ public class ServerValueEditScreen extends Screen {
             errorMessage = Component.literal(e.getMessage());
             return;
         }
-        ServerConfigEditing.setValue(entry.value(), parsed);
-        onClose();
+        try {
+            ServerConfigEditing.setValue(entry.value(), parsed);
+            onClose();
+        } catch (Throwable t) {
+            errorMessage = Component.literal("Could not save value. Check the log.");
+        }
     }
 
     private Object parseInput(String raw) {

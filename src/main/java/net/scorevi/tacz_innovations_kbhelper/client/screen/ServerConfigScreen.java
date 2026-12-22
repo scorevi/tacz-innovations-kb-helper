@@ -157,14 +157,17 @@ public class ServerConfigScreen extends Screen {
         }
 
         Button reset = Button.builder(Component.literal("Reset Defaults"), button -> {
-            List<net.neoforged.neoforge.common.ModConfigSpec.ConfigValue<?>> values = new ArrayList<>();
-            for (ServerConfigCatalog.Category category : categories) {
-                for (ServerConfigCatalog.Entry entry : category.entries()) {
-                    values.add(entry.value());
+            try {
+                List<net.neoforged.neoforge.common.ModConfigSpec.ConfigValue<?>> values = new ArrayList<>();
+                for (ServerConfigCatalog.Category category : categories) {
+                    for (ServerConfigCatalog.Entry entry : category.entries()) {
+                        values.add(entry.value());
+                    }
                 }
+                ServerConfigEditing.resetAllToDefaults(values);
+                rebuildWidgets();
+            } catch (Throwable ignored) {
             }
-            ServerConfigEditing.resetAllToDefaults(values);
-            rebuildWidgets();
         }).bounds(x, footerY, resetWidth, 20).build();
         reset.active = loaded;
         addRenderableWidget(reset);
@@ -186,8 +189,11 @@ public class ServerConfigScreen extends Screen {
             int buttonX = mainRight - 18 - TOGGLE_WIDTH;
             control = Button.builder(toggleLabel(currentValue), b -> {
                 boolean next = !(Boolean) ServerConfigCatalog.readValue(entry);
-                ServerConfigEditing.setValue(entry.value(), next);
-                b.setMessage(toggleLabel(next));
+                try {
+                    ServerConfigEditing.setValue(entry.value(), next);
+                    b.setMessage(toggleLabel(next));
+                } catch (Throwable ignored) {
+                }
             }).bounds(buttonX, rowY + 3, TOGGLE_WIDTH, ROW_BUTTON_HEIGHT).build();
         } else {
             int buttonX = mainRight - 18 - EDIT_WIDTH;

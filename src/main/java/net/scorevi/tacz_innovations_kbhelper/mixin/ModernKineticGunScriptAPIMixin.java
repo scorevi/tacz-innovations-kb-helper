@@ -36,19 +36,22 @@ public abstract class ModernKineticGunScriptAPIMixin {
             cir.setReturnValue(0);
             return;
         }
-        ModernKineticGunScriptAPI self = (ModernKineticGunScriptAPI) (Object) this;
-        ItemStack stack = self.getItemStack();
-        if (stack == null) {
-            return;
-        }
-        if (self.getGunIndex() == null || self.getGunIndex().getGunData() == null
-                || self.getAbstractGunItem() == null) {
-            return;
-        }
-        int effectiveMax = AttachmentDataUtils.getAmmoCountWithAttachment(stack, self.getGunIndex().getGunData());
-        int currentAmmoCount = self.getAbstractGunItem().getCurrentAmmoCount(stack);
-        if (currentAmmoCount >= effectiveMax) {
-            cir.setReturnValue(amount);
+        try {
+            ModernKineticGunScriptAPI self = (ModernKineticGunScriptAPI) (Object) this;
+            ItemStack stack = self.getItemStack();
+            if (stack == null || stack.isEmpty()) {
+                return;
+            }
+            if (self.getGunIndex() == null || self.getGunIndex().getGunData() == null
+                    || self.getAbstractGunItem() == null) {
+                return;
+            }
+            int effectiveMax = AttachmentDataUtils.getAmmoCountWithAttachment(stack, self.getGunIndex().getGunData());
+            int currentAmmoCount = self.getAbstractGunItem().getCurrentAmmoCount(stack);
+            if (currentAmmoCount >= effectiveMax) {
+                cir.setReturnValue(amount);
+            }
+        } catch (Throwable ignored) {
         }
     }
 }

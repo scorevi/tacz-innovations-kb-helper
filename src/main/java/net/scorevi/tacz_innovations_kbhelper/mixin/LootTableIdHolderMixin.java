@@ -15,10 +15,16 @@ public abstract class LootTableIdHolderMixin {
     @Unique
     @Inject(method = "getLootTable", at = @At("RETURN"), cancellable = true, require = 0, expect = 1)
     private void taczInnovationsKbHelper$rememberLootTableKey(ResourceKey<LootTable> key, CallbackInfoReturnable<LootTable> cir) {
-        LootTable override = WildcardContainerInjector.getRuntimeOverrideFor(key);
-        if (override != null) {
-            cir.setReturnValue(override);
+        try {
+            if (key == null) {
+                return;
+            }
+            LootTable override = WildcardContainerInjector.getRuntimeOverrideFor(key);
+            if (override != null) {
+                cir.setReturnValue(override);
+            }
+            WildcardContainerInjector.rememberLootTableKey(cir.getReturnValue(), key);
+        } catch (Throwable ignored) {
         }
-        WildcardContainerInjector.rememberLootTableKey(cir.getReturnValue(), key);
     }
 }

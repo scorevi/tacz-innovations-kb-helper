@@ -13,6 +13,7 @@ import net.scorevi.tacz_innovations_kbhelper.util.AttachmentDataUtilsTargetCheck
 import net.scorevi.tacz_innovations_kbhelper.util.HudOverlayTargetCheck;
 import net.scorevi.tacz_innovations_kbhelper.util.ImmutableStatTargetCheck;
 import net.scorevi.tacz_innovations_kbhelper.util.ReloadSafetyTargetCheck;
+import net.scorevi.tacz_innovations_kbhelper.util.WildcardTargetCheck;
 import org.slf4j.Logger;
 
 // The value here should match an entry in the META-INF/neoforge.mods.toml file
@@ -40,6 +41,7 @@ public class TaczInnovationsKBHelper {
             ReloadSafetyTargetCheck.verifyTarget(LOGGER);
             ImmutableStatTargetCheck.verifyTargets(LOGGER);
             HudOverlayTargetCheck.verifyTarget(LOGGER);
+            WildcardTargetCheck.verifyTargets(LOGGER);
         });
     }
 }

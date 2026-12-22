@@ -63,7 +63,11 @@ public final class WildcardContainerInjector {
     }
 
     public static boolean consumeWildcardRebuildRequest() {
-        return wildcardRebuildRequested.getAndSet(false);
+        try {
+            return wildcardRebuildRequested.getAndSet(false);
+        } catch (Throwable t) {
+            return false;
+        }
     }
 
     public static void rememberLootTableKey(LootTable table, ResourceKey<LootTable> key) {
@@ -114,11 +118,16 @@ public final class WildcardContainerInjector {
     // ReloadableServerRegistries Holder mixin) and the dynamic container injector, so a stale
     // on-disk datapack no longer needs a /reload or a relaunch.
     public static void setRuntimeAddonTableJson(String json) {
-        runtimeAddonTableJson = (json == null || json.isEmpty()) ? null : json;
-        runtimeAddonTable = null;
-        runtimeAddonTableError = null;
-        if (runtimeAddonTableJson != null) {
-            startPrewarmThread();
+        try {
+            runtimeAddonTableJson = (json == null || json.isEmpty()) ? null : json;
+            runtimeAddonTable = null;
+            runtimeAddonTableError = null;
+            if (runtimeAddonTableJson != null) {
+                startPrewarmThread();
+            }
+        } catch (Throwable t) {
+            runtimeAddonTableJson = null;
+            runtimeAddonTable = null;
         }
     }
 

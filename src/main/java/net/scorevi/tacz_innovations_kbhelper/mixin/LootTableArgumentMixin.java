@@ -16,15 +16,18 @@ public abstract class LootTableArgumentMixin {
     private static void taczInnovationsKbHelper$applyRuntimeAddonTable(
             com.mojang.brigadier.context.CommandContext<?> context, String name,
             CallbackInfoReturnable<Holder<LootTable>> cir) {
-        Holder<LootTable> holder = cir.getReturnValue();
-        if (holder == null) {
-            return;
-        }
-        LootTable override = holder.unwrapKey()
-                .map(WildcardContainerInjector::getRuntimeOverrideFor)
-                .orElse(null);
-        if (override != null) {
-            cir.setReturnValue(Holder.direct(override));
+        try {
+            Holder<LootTable> holder = cir.getReturnValue();
+            if (holder == null) {
+                return;
+            }
+            LootTable override = holder.unwrapKey()
+                    .map(WildcardContainerInjector::getRuntimeOverrideFor)
+                    .orElse(null);
+            if (override != null) {
+                cir.setReturnValue(Holder.direct(override));
+            }
+        } catch (Throwable ignored) {
         }
     }
 }
