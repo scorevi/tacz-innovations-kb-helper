@@ -5,8 +5,10 @@ import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.scorevi.tacz_innovations_kbhelper.config.ClientConfig;
 import net.scorevi.tacz_innovations_kbhelper.config.Config;
 import net.scorevi.tacz_innovations_kbhelper.util.AttachmentDataUtilsTargetCheck;
+import net.scorevi.tacz_innovations_kbhelper.util.HudOverlayTargetCheck;
 import net.scorevi.tacz_innovations_kbhelper.util.ImmutableStatTargetCheck;
 import net.scorevi.tacz_innovations_kbhelper.util.ReloadSafetyTargetCheck;
 import org.slf4j.Logger;
@@ -22,6 +24,7 @@ public class TaczInnovationsKBHelper {
     // The constructor for the mod class is the first code that is run when your mod is loaded.
     public TaczInnovationsKBHelper(ModContainer modContainer) {
         modContainer.registerConfig(ModConfig.Type.SERVER, Config.SPEC);
+        modContainer.registerConfig(ModConfig.Type.CLIENT, ClientConfig.SPEC);
         modContainer.getEventBus().addListener(FMLCommonSetupEvent.class, this::onCommonSetup);
         LOGGER.info("TaCZ Innovations KB Helper initializing");
     }
@@ -31,6 +34,7 @@ public class TaczInnovationsKBHelper {
             AttachmentDataUtilsTargetCheck.verifyTarget(LOGGER);
             ReloadSafetyTargetCheck.verifyTarget(LOGGER);
             ImmutableStatTargetCheck.verifyTargets(LOGGER);
+            HudOverlayTargetCheck.verifyTarget(LOGGER);
         });
     }
 }
