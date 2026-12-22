@@ -3,6 +3,7 @@ package net.scorevi.tacz_innovations_kbhelper.config;
 import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforge.common.ModConfigSpec;
 import net.scorevi.tacz_innovations_kbhelper.core.HudClientConfigParser;
+import net.scorevi.tacz_innovations_kbhelper.core.HudConfigTomlUpdater;
 import net.scorevi.tacz_innovations_kbhelper.core.HudPalette;
 
 import java.nio.charset.StandardCharsets;
@@ -213,5 +214,93 @@ public final class ClientConfig {
             return defaultColor;
         }
         return HudPalette.parseColorOrDefault(specValue.get(), defaultColor);
+    }
+
+    public static void setHudReadabilityTweaks(boolean enabled) {
+        writeHudValue(ENABLE_HUD_READABILITY_TWEAKS_KEY, Boolean.toString(enabled));
+        syncSpecBoolean(ENABLE_HUD_READABILITY_TWEAKS, enabled);
+    }
+
+    public static void setHudForceTextShadow(boolean enabled) {
+        writeHudValue(HUD_FORCE_TEXT_SHADOW_KEY, Boolean.toString(enabled));
+        syncSpecBoolean(HUD_FORCE_TEXT_SHADOW, enabled);
+    }
+
+    public static void setHudDrawBackdrop(boolean enabled) {
+        writeHudValue(HUD_DRAW_BACKDROP_KEY, Boolean.toString(enabled));
+        syncSpecBoolean(HUD_DRAW_BACKDROP, enabled);
+    }
+
+    public static void setHudBackdropColor(int argb) {
+        String hex = String.format("#%08X", argb);
+        writeHudValue(HUD_BACKDROP_COLOR_KEY, "\"" + hex + "\"");
+        syncSpecString(HUD_BACKDROP_COLOR, hex);
+    }
+
+    public static void setHudCurrentAmmoColor(int rgb) {
+        setHudRgbColor(HUD_CURRENT_AMMO_COLOR_KEY, HUD_CURRENT_AMMO_COLOR, rgb);
+    }
+
+    public static void setHudLowAmmoColor(int rgb) {
+        setHudRgbColor(HUD_LOW_AMMO_COLOR_KEY, HUD_LOW_AMMO_COLOR, rgb);
+    }
+
+    public static void setHudInventoryAmmoColor(int rgb) {
+        setHudRgbColor(HUD_INVENTORY_AMMO_COLOR_KEY, HUD_INVENTORY_AMMO_COLOR, rgb);
+    }
+
+    public static void setHudDummyAmmoColor(int rgb) {
+        setHudRgbColor(HUD_DUMMY_AMMO_COLOR_KEY, HUD_DUMMY_AMMO_COLOR, rgb);
+    }
+
+    public static void setHudReserveAmmoColor(int rgb) {
+        setHudRgbColor(HUD_RESERVE_AMMO_COLOR_KEY, HUD_RESERVE_AMMO_COLOR, rgb);
+    }
+
+    public static void setHudSeparatorColor(int rgb) {
+        setHudRgbColor(HUD_SEPARATOR_COLOR_KEY, HUD_SEPARATOR_COLOR, rgb);
+    }
+
+    private static void setHudRgbColor(String key, ModConfigSpec.ConfigValue<String> specValue, int rgb) {
+        String hex = String.format("#%06X", rgb & 0xFFFFFF);
+        writeHudValue(key, "\"" + hex + "\"");
+        syncSpecString(specValue, hex);
+    }
+
+    private static void writeHudValue(String key, String tomlLiteral) {
+        try {
+            Path path = FMLPaths.CONFIGDIR.get().resolve(CLIENT_CONFIG_FILE_NAME);
+            String existing = Files.isRegularFile(path)
+                    ? Files.readString(path, StandardCharsets.UTF_8)
+                    : "";
+            String updated = HudConfigTomlUpdater.setTopLevelValue(existing, key, tomlLiteral);
+            Files.writeString(path, updated, StandardCharsets.UTF_8);
+            HudClientConfigParser.Values parsed = HudClientConfigParser.parse(updated);
+            if (parsed != null) {
+                liveValues = parsed;
+            }
+            lastObservedModifiedAtMs = Files.getLastModifiedTime(path).toMillis();
+            lastCheckedAtMs = System.currentTimeMillis();
+        } catch (Throwable ignored) {
+            liveValues = null;
+        }
+    }
+
+    private static void syncSpecBoolean(ModConfigSpec.BooleanValue value, boolean raw) {
+        try {
+            if (SPEC != null && SPEC.isLoaded()) {
+                value.set(raw);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static void syncSpecString(ModConfigSpec.ConfigValue<String> value, String raw) {
+        try {
+            if (SPEC != null && SPEC.isLoaded()) {
+                value.set(raw);
+            }
+        } catch (Throwable ignored) {
+        }
     }
 }

@@ -1,0 +1,209 @@
+package net.scorevi.tacz_innovations_kbhelper.client.screen;
+
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.network.chat.Component;
+import net.scorevi.tacz_innovations_kbhelper.config.ClientConfig;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
+import java.util.function.IntConsumer;
+import java.util.function.IntSupplier;
+
+public class HudConfigScreen extends Screen {
+
+    private static final int ROW_HEIGHT = 26;
+    private static final int ROW_BUTTON_HEIGHT = 18;
+    private static final int TOGGLE_WIDTH = 54;
+    private static final int COLOR_BUTTON_WIDTH = 86;
+    private static final int MAX_ROWS = 6;
+    private static final int SIDEBAR_WIDTH = 112;
+
+    private final Screen parent;
+    private Category category = Category.GENERAL;
+
+    private final List<LabelRow> labelRows = new ArrayList<>();
+    private final List<SwatchRow> swatchRows = new ArrayList<>();
+
+    private int panelLeft;
+    private int panelTop;
+    private int panelWidth;
+    private int panelHeight;
+    private int mainLeft;
+    private int mainRight;
+
+    public HudConfigScreen(Screen parent) {
+        super(Component.literal("KB Helper HUD Appearance"));
+        this.parent = parent;
+    }
+
+    @Override
+    protected void init() {
+        labelRows.clear();
+        swatchRows.clear();
+
+        panelWidth = Math.min(460, this.width - 16);
+        panelHeight = 36 + MAX_ROWS * ROW_HEIGHT + 34;
+        panelLeft = (this.width - panelWidth) / 2;
+        panelTop = (this.height - panelHeight) / 2;
+        mainLeft = panelLeft + SIDEBAR_WIDTH;
+        mainRight = panelLeft + panelWidth;
+
+        Category[] categories = Category.values();
+        for (int i = 0; i < categories.length; i++) {
+            Category target = categories[i];
+            int y = panelTop + 36 + i * 24;
+            addRenderableWidget(Button.builder(Component.literal(target.label), button -> {
+                if (category != target) {
+                    category = target;
+                    rebuildWidgets();
+                }
+            }).bounds(panelLeft + 8, y, SIDEBAR_WIDTH - 16, 20).build());
+        }
+
+        switch (category) {
+            case GENERAL -> buildGeneralOptions();
+            case BACKDROP -> buildBackdropOptions();
+            case AMMO_COLORS -> buildAmmoColorOptions();
+        }
+
+        addRenderableWidget(Button.builder(Component.literal("Done"), button -> onClose())
+                .bounds(panelLeft + (panelWidth - 90) / 2, panelTop + panelHeight - 28, 90, 20)
+                .build());
+    }
+
+    private void buildGeneralOptions() {
+        addToggleRow(0, "Enable Readability Tweaks",
+                ClientConfig::isHudReadabilityTweaksEnabled, ClientConfig::setHudReadabilityTweaks);
+        addToggleRow(1, "Force Text Shadow",
+                ClientConfig::isHudForceTextShadowEnabled, ClientConfig::setHudForceTextShadow);
+    }
+
+    private void buildBackdropOptions() {
+        addToggleRow(0, "Draw Backdrop",
+                ClientConfig::isHudBackdropEnabled, ClientConfig::setHudDrawBackdrop);
+        addColorRow(1, "Backdrop Color",
+                ClientConfig::getHudBackdropColor, ClientConfig::setHudBackdropColor, true);
+    }
+
+    private void buildAmmoColorOptions() {
+        addColorRow(0, "Current Ammo Color",
+                ClientConfig::getHudCurrentAmmoColor, ClientConfig::setHudCurrentAmmoColor, false);
+        addColorRow(1, "Low Ammo Color",
+                ClientConfig::getHudLowAmmoColor, ClientConfig::setHudLowAmmoColor, false);
+        addColorRow(2, "Inventory Ammo Color",
+                ClientConfig::getHudInventoryAmmoColor, ClientConfig::setHudInventoryAmmoColor, false);
+        addColorRow(3, "Dummy Ammo Color",
+                ClientConfig::getHudDummyAmmoColor, ClientConfig::setHudDummyAmmoColor, false);
+        addColorRow(4, "Reserve Ammo Color",
+                ClientConfig::getHudReserveAmmoColor, ClientConfig::setHudReserveAmmoColor, false);
+        addColorRow(5, "Separator Color",
+                ClientConfig::getHudSeparatorColor, ClientConfig::setHudSeparatorColor, false);
+    }
+
+    private void addToggleRow(int rowIndex, String label, BooleanSupplier getter, Consumer<Boolean> setter) {
+        int rowY = rowTop(rowIndex);
+        labelRows.add(new LabelRow(label, mainLeft + 16, rowY + 9));
+        int buttonX = mainRight - 18 - TOGGLE_WIDTH;
+        addRenderableWidget(Button.builder(toggleLabel(getter.getAsBoolean()), button -> {
+            boolean next = !getter.getAsBoolean();
+            setter.accept(next);
+            button.setMessage(toggleLabel(next));
+        }).bounds(buttonX, rowY + 4, TOGGLE_WIDTH, ROW_BUTTON_HEIGHT).build());
+    }
+
+    private void addColorRow(int rowIndex, String label, IntSupplier getter, IntConsumer setter, boolean allowAlpha) {
+        int rowY = rowTop(rowIndex);
+        labelRows.add(new LabelRow(label, mainLeft + 16, rowY + 9));
+        int buttonX = mainRight - 18 - COLOR_BUTTON_WIDTH;
+        int current = getter.getAsInt();
+        addRenderableWidget(Button.builder(Component.literal(formatHex(current, allowAlpha)), button ->
+                this.minecraft.setScreen(new HudColorPickerScreen(this, Component.literal(label),
+                        getter.getAsInt(), allowAlpha, setter::accept)))
+                .bounds(buttonX, rowY + 4, COLOR_BUTTON_WIDTH, ROW_BUTTON_HEIGHT).build());
+        swatchRows.add(new SwatchRow(buttonX - 18, rowY + 7, 14, getter));
+    }
+
+    private int rowTop(int rowIndex) {
+        return panelTop + 36 + rowIndex * ROW_HEIGHT;
+    }
+
+    private static Component toggleLabel(boolean enabled) {
+        return Component.literal(enabled ? "ON" : "OFF");
+    }
+
+    private static String formatHex(int argb, boolean allowAlpha) {
+        if (allowAlpha) {
+            return String.format("#%08X", argb);
+        }
+        return String.format("#%06X", argb & 0xFFFFFF);
+    }
+
+    @Override
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        this.renderBackground(graphics, mouseX, mouseY, partialTick);
+
+        graphics.fill(panelLeft - 2, panelTop - 2, panelLeft + panelWidth + 2, panelTop + panelHeight + 2, 0xFF000000);
+        graphics.fill(panelLeft, panelTop, panelLeft + panelWidth, panelTop + panelHeight, 0xE0101010);
+        graphics.fill(panelLeft, panelTop, panelLeft + SIDEBAR_WIDTH, panelTop + panelHeight, 0xE0181818);
+        graphics.fill(mainLeft, panelTop + 6, mainLeft + 1, panelTop + panelHeight - 6, 0x40FFFFFF);
+
+        String titleText = this.title.getString();
+        graphics.drawString(this.font, titleText,
+                panelLeft + (panelWidth - this.font.width(titleText)) / 2, panelTop + 12, 0xFFFFFF);
+        graphics.drawString(this.font, category.label,
+                mainLeft + 16, panelTop + 12, 0xFFD37F);
+
+        int activeIndex = category.ordinal();
+        int activeY = panelTop + 36 + activeIndex * 24;
+        graphics.fill(panelLeft + 4, activeY, panelLeft + 7, activeY + 20, 0xFF66CCFF);
+
+        super.render(graphics, mouseX, mouseY, partialTick);
+
+        for (LabelRow row : labelRows) {
+            graphics.drawString(this.font, row.text(), row.x(), row.y(), 0xE8E8E8);
+        }
+        for (SwatchRow swatch : swatchRows) {
+            int x = swatch.x();
+            int y = swatch.y();
+            int size = swatch.size();
+            graphics.fill(x - 1, y - 1, x + size + 1, y + size + 1, 0xFF000000);
+            graphics.fill(x, y, x + size, y + size, 0xFF6E6E6E);
+            graphics.fill(x, y, x + size, y + size, swatch.colorSupplier().getAsInt());
+        }
+    }
+
+    @Override
+    public void onClose() {
+        if (this.minecraft != null) {
+            this.minecraft.setScreen(parent != null ? parent : new TitleScreen());
+        }
+    }
+
+    @Override
+    public boolean isPauseScreen() {
+        return true;
+    }
+
+    private enum Category {
+        GENERAL("General"),
+        BACKDROP("Backdrop"),
+        AMMO_COLORS("Ammo Colors");
+
+        private final String label;
+
+        Category(String label) {
+            this.label = label;
+        }
+    }
+
+    private record LabelRow(String text, int x, int y) {
+    }
+
+    private record SwatchRow(int x, int y, int size, IntSupplier colorSupplier) {
+    }
+}

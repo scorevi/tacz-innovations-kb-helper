@@ -5,6 +5,8 @@ import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.neoforged.fml.loading.FMLEnvironment;
+import net.scorevi.tacz_innovations_kbhelper.client.screen.ClientConfigScreenRegistrar;
 import net.scorevi.tacz_innovations_kbhelper.config.ClientConfig;
 import net.scorevi.tacz_innovations_kbhelper.config.Config;
 import net.scorevi.tacz_innovations_kbhelper.util.AttachmentDataUtilsTargetCheck;
@@ -25,6 +27,9 @@ public class TaczInnovationsKBHelper {
     public TaczInnovationsKBHelper(ModContainer modContainer) {
         modContainer.registerConfig(ModConfig.Type.SERVER, Config.SPEC);
         modContainer.registerConfig(ModConfig.Type.CLIENT, ClientConfig.SPEC);
+        if (FMLEnvironment.dist.isClient()) {
+            ClientConfigScreenRegistrar.register(modContainer);
+        }
         modContainer.getEventBus().addListener(FMLCommonSetupEvent.class, this::onCommonSetup);
         LOGGER.info("TaCZ Innovations KB Helper initializing");
     }
