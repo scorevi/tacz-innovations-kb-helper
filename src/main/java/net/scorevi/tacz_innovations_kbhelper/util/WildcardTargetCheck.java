@@ -18,6 +18,17 @@ public final class WildcardTargetCheck {
                 "net.minecraft.world.Container",
                 "net.minecraft.world.level.storage.loot.LootParams",
                 "long");
+        verifyMethod(logger, "com.tacz.guns.util.block.BlockRayTrace", "rayTraceBlocks",
+                "net.minecraft.world.level.Level",
+                "net.minecraft.world.level.ClipContext");
+        verifyMethod(logger, "net.minecraft.world.entity.projectile.ProjectileUtil", "getHitResult",
+                "net.minecraft.world.phys.Vec3",
+                "net.minecraft.world.entity.Entity",
+                "java.util.function.Predicate",
+                "net.minecraft.world.phys.Vec3",
+                "net.minecraft.world.level.Level",
+                "float",
+                "net.minecraft.world.level.ClipContext$Block");
     }
 
     private static void verifyMethod(Logger logger, String className, String methodName, String... parameterClassNames) {

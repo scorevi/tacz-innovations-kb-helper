@@ -11,7 +11,10 @@
                    "ModernKineticGunItemMixin",
                    "LootTableWildcardMixin",
                    "LootTableIdHolderMixin",
-                   "LootTableArgumentMixin"
+                   "LootTableArgumentMixin",
+                   "ClipContextAccessor",
+                   "BlockRayTraceMixin",
+                   "ProjectileUtilMixin"
                ],
     "client":  [
                    "client.GunPropertyDiagramsMixin",
