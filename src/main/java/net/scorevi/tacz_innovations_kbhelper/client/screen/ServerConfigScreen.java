@@ -7,7 +7,9 @@ import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
 import net.scorevi.tacz_innovations_kbhelper.config.ServerConfigEditing;
+import net.scorevi.tacz_innovations_kbhelper.wildcard.WildcardContainerInjector;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -31,6 +33,7 @@ public class ServerConfigScreen extends Screen {
     private int pageCount = 1;
     private int maxVisibleRows = 8;
     private boolean loaded;
+    private boolean debugCategory;
 
     private int panelLeft;
     private int panelTop;
@@ -57,9 +60,10 @@ public class ServerConfigScreen extends Screen {
         if (categories.isEmpty()) {
             return;
         }
-        if (categoryIndex < 0 || categoryIndex >= categories.size()) {
+        if (categoryIndex < 0 || categoryIndex > categories.size()) {
             categoryIndex = 0;
         }
+        debugCategory = categoryIndex == categories.size();
 
         maxVisibleRows = Math.max(3, Math.min(8, (this.height - 16 - CONTENT_TOP - FOOTER_AREA) / ROW_HEIGHT));
         panelWidth = Math.min(460, this.width - 16);
@@ -68,17 +72,42 @@ public class ServerConfigScreen extends Screen {
         panelTop = (this.height - panelHeight) / 2;
         mainLeft = panelLeft + SIDEBAR_WIDTH;
         mainRight = panelLeft + panelWidth;
+        footerY = panelTop + panelHeight - 28;
+        int mainWidth = panelWidth - SIDEBAR_WIDTH;
 
-        for (int i = 0; i < categories.size(); i++) {
-            ServerConfigCatalog.Category target = categories.get(i);
+        int totalTabs = categories.size() + 1;
+        for (int i = 0; i < totalTabs; i++) {
+            int targetIndex = i;
+            String label = i < categories.size() ? categories.get(i).label() : "Debug";
             int y = panelTop + CONTENT_TOP + i * 22;
-            addRenderableWidget(Button.builder(Component.literal(target.label()), button -> {
-                if (categoryIndex != categories.indexOf(target)) {
-                    categoryIndex = categories.indexOf(target);
+            addRenderableWidget(Button.builder(Component.literal(label), button -> {
+                if (categoryIndex != targetIndex) {
+                    categoryIndex = targetIndex;
                     page = 0;
                     rebuildWidgets();
                 }
             }).bounds(panelLeft + 8, y, SIDEBAR_WIDTH - 16, 20).build());
+        }
+
+        if (debugCategory) {
+            int buttonWidth = 170;
+            Button rebuild = Button.builder(Component.literal("Rebuild Wildcard Loot"), button -> {
+                try {
+                    WildcardContainerInjector.requestWildcardRebuild();
+                } catch (Throwable ignored) {
+                }
+                if (this.minecraft != null && this.minecraft.player != null) {
+                    this.minecraft.player.displayClientMessage(
+                            Component.literal("Wildcard loot rebuild requested (~10-15s freeze)."), false);
+                }
+            }).bounds(mainLeft + (mainWidth - buttonWidth) / 2, panelTop + CONTENT_TOP + 6, buttonWidth, 20).build();
+            rebuild.active = loaded && this.minecraft != null && this.minecraft.player != null;
+            rebuild.setTooltip(Tooltip.create(Component.literal(
+                    "Forces a full wildcard loot rebuild now (~10-15s freeze). Requires a loaded world.")));
+            addRenderableWidget(rebuild);
+            addRenderableWidget(Button.builder(Component.literal("Done"), button -> onClose())
+                    .bounds(mainLeft + (mainWidth - 80) / 2, footerY, 80, 20).build());
+            return;
         }
 
         List<ServerConfigCatalog.Entry> entries = categories.get(categoryIndex).entries();
@@ -96,7 +125,6 @@ public class ServerConfigScreen extends Screen {
         }
 
         footerY = panelTop + panelHeight - 28;
-        int mainWidth = panelWidth - SIDEBAR_WIDTH;
         boolean hasPager = pageCount > 1;
         int pagerWidth = hasPager ? 84 : 0;
         int resetWidth = 104;
@@ -172,7 +200,7 @@ public class ServerConfigScreen extends Screen {
         control.active = loaded;
         if (ServerConfigCatalog.isLootAffecting(entry)) {
             control.setTooltip(Tooltip.create(Component.literal(
-                    "New loot only. Saving triggers a one-time ~10-15s loot rebuild (brief lag).")));
+                    "New loot only. Applies on next world load (or use Debug > Rebuild Wildcard Loot).")));
         }
         addRenderableWidget(control);
     }
@@ -214,7 +242,8 @@ public class ServerConfigScreen extends Screen {
         int mainWidth = panelWidth - SIDEBAR_WIDTH;
         graphics.drawString(this.font, titleText,
                 mainLeft + (mainWidth - this.font.width(titleText)) / 2, panelTop + 10, 0xFFFFFF);
-        graphics.drawString(this.font, categories.get(categoryIndex).label(),
+        graphics.drawString(this.font,
+                debugCategory ? "Debug" : categories.get(categoryIndex).label(),
                 mainLeft + 16, panelTop + 23, 0xFFD37F);
 
         int activeY = panelTop + CONTENT_TOP + categoryIndex * 22;
@@ -224,6 +253,16 @@ public class ServerConfigScreen extends Screen {
             String note = "Server config is not loaded - join a world to edit.";
             graphics.drawString(this.font, note, mainLeft + 16,
                     panelTop + CONTENT_TOP + maxVisibleRows * ROW_HEIGHT + 8, 0xC0A070);
+        }
+        if (debugCategory) {
+            String debugNote = "Force-rebuilds the wildcard addon loot table for this world using the saved server config. "
+                    + "Takes ~10-15s (expect a brief freeze). New loot updates immediately; existing guns keep their serials.";
+            List<FormattedCharSequence> lines = this.font.split(Component.literal(debugNote), mainWidth - 32);
+            int y = panelTop + CONTENT_TOP + 34;
+            for (int i = 0; i < lines.size() && i < 6; i++) {
+                graphics.drawString(this.font, lines.get(i), mainLeft + 16, y, 0xA8A8A8);
+                y += 10;
+            }
         }
 
         for (Renderable renderable : this.renderables) {

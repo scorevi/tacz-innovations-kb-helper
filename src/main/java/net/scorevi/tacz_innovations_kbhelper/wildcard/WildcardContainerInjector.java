@@ -52,8 +52,18 @@ public final class WildcardContainerInjector {
     private static volatile String runtimeAddonTableJson = null;
     private static volatile LootTable runtimeAddonTable = null;
     private static volatile String runtimeAddonTableError = null;
+    private static final java.util.concurrent.atomic.AtomicBoolean wildcardRebuildRequested =
+            new java.util.concurrent.atomic.AtomicBoolean(false);
 
     private WildcardContainerInjector() {
+    }
+
+    public static void requestWildcardRebuild() {
+        wildcardRebuildRequested.set(true);
+    }
+
+    public static boolean consumeWildcardRebuildRequest() {
+        return wildcardRebuildRequested.getAndSet(false);
     }
 
     public static void rememberLootTableKey(LootTable table, ResourceKey<LootTable> key) {

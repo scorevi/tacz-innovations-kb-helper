@@ -194,7 +194,7 @@ public class ServerValueEditScreen extends Screen {
         if (noticeY >= 0) {
             graphics.drawString(this.font, "New loot only; existing guns keep their serial.",
                     panelLeft + 16, panelTop + noticeY, 0xFFB060);
-            graphics.drawString(this.font, "Saving triggers a ~10-15s loot rebuild (brief lag).",
+            graphics.drawString(this.font, "Applies on next world load (or Debug > Rebuild).",
                     panelLeft + 16, panelTop + noticeY + 10, 0xFFB060);
         }
         if (errorMessage != null) {

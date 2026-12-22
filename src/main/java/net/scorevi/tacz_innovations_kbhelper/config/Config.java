@@ -118,7 +118,7 @@ public final class Config {
         UNFUSED_MARKER_PREFIX = builder
                 .comment("Text placed at the start of every new UF serial. Example: 'UF-' gives UF-018F4939; 'HX-' gives HX-018F4939.")
                 .comment("1-16 characters, no spaces. Only affects newly generated loot; existing UF guns keep their stamped serial.")
-                .comment("Applies immediately to new loot once the KubeJS refresh runs (a few seconds); no restart required.")
+                .comment("Applies on the next world load, or immediately via Debug > Rebuild Wildcard Loot in the config screen.")
                 .define(UNFUSED_MARKER_PREFIX_KEY, "UF-");
         UNFUSED_BONUS_PERCENT_MIN = builder
                 .comment("Minimum UF baked stat bonus as a fraction of the gun's base stats (0.02 = +2%). Range 0.0..1.0.")
@@ -140,7 +140,7 @@ public final class Config {
         PREFUSED_MARKER_PREFIX = builder
                 .comment("Text placed at the start of every new PF serial. Example: 'PF-' gives PF-018F4939; 'RX-' gives RX-018F4939.")
                 .comment("1-16 characters, no spaces. Only affects newly generated loot; existing PF guns keep their stamped serial.")
-                .comment("Applies immediately to new loot once the KubeJS refresh runs (a few seconds); no restart required.")
+                .comment("Applies on the next world load, or immediately via Debug > Rebuild Wildcard Loot in the config screen.")
                 .define(PREFUSED_MARKER_PREFIX_KEY, "PF-");
         PREFUSED_MAX_FUSION_CAP = builder
                 .comment("Maximum PF fusion level reachable with dragon heads. Base cap is 3; range 3..64; default 7. Applied by KubeJS anvil fusion.")
