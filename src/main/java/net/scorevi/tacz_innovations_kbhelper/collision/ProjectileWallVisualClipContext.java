@@ -1,22 +1,20 @@
 package net.scorevi.tacz_innovations_kbhelper.collision;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.block.CrossCollisionBlock;
+import net.minecraft.world.level.block.FenceGateBlock;
 import net.minecraft.world.level.block.WallBlock;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.AABB;
+import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.phys.Vec3;
-import net.minecraft.world.phys.shapes.BooleanOp;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import net.minecraft.world.level.material.Fluid;
-import net.minecraft.world.entity.Entity;
 
 public final class ProjectileWallVisualClipContext extends ClipContext {
-
-    private static final double WALL_VISUAL_HEIGHT = 1.0d;
 
     private final CollisionContext collisionContext;
 
@@ -33,8 +31,23 @@ public final class ProjectileWallVisualClipContext extends ClipContext {
     @Override
     public VoxelShape getBlockShape(BlockState state, BlockGetter level, BlockPos pos) {
         try {
-            if (state.getBlock() instanceof WallBlock) {
-                return capWallHeight(state.getCollisionShape(level, pos, collisionContext));
+            if (state.getBlock() instanceof WallBlock || state.getBlock() instanceof CrossCollisionBlock) {
+                // WallBlock/CrossCollisionBlock (walls, fences, panes, iron bars) outline shapes match
+                // their visible models (post 16px, low wall arms 14px, tall arms 16px); their collision
+                // shapes are inflated to 24px (1.5 blocks) for player/mob movement.
+                VoxelShape outline = state.getShape(level, pos, collisionContext);
+                if (outline != null) {
+                    return outline;
+                }
+            }
+            if (state.getBlock() instanceof FenceGateBlock) {
+                if (state.hasProperty(FenceGateBlock.OPEN) && state.getValue(FenceGateBlock.OPEN)) {
+                    return state.getCollisionShape(level, pos, collisionContext);
+                }
+                VoxelShape outline = state.getShape(level, pos, collisionContext);
+                if (outline != null) {
+                    return outline;
+                }
             }
             return state.getCollisionShape(level, pos, collisionContext);
         } catch (Throwable t) {
@@ -44,24 +57,5 @@ public final class ProjectileWallVisualClipContext extends ClipContext {
                 return Shapes.empty();
             }
         }
-    }
-
-    private static VoxelShape capWallHeight(VoxelShape original) {
-        if (original == null || original.isEmpty()) {
-            return Shapes.empty();
-        }
-        VoxelShape capped = Shapes.empty();
-        for (AABB box : original.toAabbs()) {
-            if (box == null || box.minY >= WALL_VISUAL_HEIGHT) {
-                continue;
-            }
-            double maxY = Math.min(box.maxY, WALL_VISUAL_HEIGHT);
-            if (maxY <= box.minY + 1.0E-7d) {
-                continue;
-            }
-            AABB clipped = new AABB(box.minX, box.minY, box.minZ, box.maxX, maxY, box.maxZ);
-            capped = Shapes.joinUnoptimized(capped, Shapes.create(clipped), BooleanOp.OR);
-        }
-        return capped.optimize();
     }
 }
