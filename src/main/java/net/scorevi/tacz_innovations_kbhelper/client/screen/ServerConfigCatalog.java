@@ -4,6 +4,7 @@ import com.electronwill.nightconfig.core.UnmodifiableConfig;
 import net.neoforged.neoforge.common.ModConfigSpec;
 import net.scorevi.tacz_innovations_kbhelper.config.Config;
 import net.scorevi.tacz_innovations_kbhelper.core.ConfigDisplayNames;
+import net.scorevi.tacz_innovations_kbhelper.core.ServerConfigSectionRules;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -22,6 +23,10 @@ public final class ServerConfigCatalog {
     }
 
     public static List<Category> build() {
+        return build(true);
+    }
+
+    public static List<Category> build(boolean scriptAddonPresent) {
         List<Category> categories = new ArrayList<>();
         if (Config.SPEC == null) {
             return categories;
@@ -47,7 +52,22 @@ public final class ServerConfigCatalog {
             categories.add(new Category("General", rootEntries));
         }
         categories.addAll(subCategories);
-        return categories;
+        if (scriptAddonPresent) {
+            return categories;
+        }
+        List<Category> filtered = new ArrayList<>();
+        for (Category category : categories) {
+            List<Entry> kept = new ArrayList<>();
+            for (Entry entry : category.entries()) {
+                if (!ServerConfigSectionRules.isScriptAddonPath(entry.value().getPath())) {
+                    kept.add(entry);
+                }
+            }
+            if (!kept.isEmpty()) {
+                filtered.add(new Category(category.label(), kept));
+            }
+        }
+        return filtered;
     }
 
     private static void collectEntries(String section, UnmodifiableConfig config, List<Entry> entries,

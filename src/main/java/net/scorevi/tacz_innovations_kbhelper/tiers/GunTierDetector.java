@@ -6,6 +6,7 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 import net.scorevi.tacz_innovations_kbhelper.config.Config;
+import net.scorevi.tacz_innovations_kbhelper.core.GunTierRules;
 import net.scorevi.tacz_innovations_kbhelper.core.TierStatMath;
 
 /**
@@ -114,6 +115,30 @@ public final class GunTierDetector {
             return "legacy_donor";
         }
         return "";
+    }
+
+    /**
+     * Strict gun-tier donor gate shared with the KubeJS addon (mirrored by its NBT fallback).
+     * Returns "" when allowed, otherwise a donor block reason. PF donors and legacy pre-v2
+     * donors are blocked for every chassis; a UF chassis accepts UF donors only; a PF chassis
+     * accepts UF or unmarked donors; an unmarked chassis accepts unmarked donors only.
+     */
+    public static String getStrictDonorBlockReason(ItemStack stack, boolean chassisPf, boolean chassisUf) {
+        if (stack == null || stack.isEmpty()) {
+            return "";
+        }
+        CustomData customData = stack.get(DataComponents.CUSTOM_DATA);
+        if (customData == null || customData.isEmpty()) {
+            return "";
+        }
+        CompoundTag root = customData.copyTag();
+        if (root == null || root.isEmpty()) {
+            return "";
+        }
+        boolean donorPf = hasTierCompound(root, PF_KEY);
+        boolean donorUf = hasTierCompound(root, UF_KEY);
+        boolean donorLegacy = !donorPf && !donorUf && isLegacyPreV2Donor(root);
+        return GunTierRules.getStrictDonorBlockReason(chassisPf, chassisUf, donorPf, donorUf, donorLegacy);
     }
 
     private static boolean isLegacyPreV2Donor(CompoundTag root) {

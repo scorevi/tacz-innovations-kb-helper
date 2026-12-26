@@ -25,7 +25,9 @@ public class ServerConfigScreen extends Screen {
     private static final int FOOTER_AREA = 56;
 
     private final Screen parent;
-    private final List<ServerConfigCatalog.Category> categories = ServerConfigCatalog.build();
+    private final boolean scriptAddonPresent;
+    private final List<ServerConfigCatalog.Category> categories;
+    private final List<ServerConfigCatalog.Category> allCategories;
     private final List<LabelRow> labelRows = new ArrayList<>();
 
     private int categoryIndex;
@@ -49,6 +51,9 @@ public class ServerConfigScreen extends Screen {
     public ServerConfigScreen(Screen parent) {
         super(Component.literal("KB Helper Server Settings"));
         this.parent = parent;
+        this.scriptAddonPresent = ScriptAddonPresence.isScriptAddonPresent();
+        this.allCategories = ServerConfigCatalog.build();
+        this.categories = ServerConfigCatalog.build(this.scriptAddonPresent);
     }
 
     @Override
@@ -60,10 +65,11 @@ public class ServerConfigScreen extends Screen {
         if (categories.isEmpty()) {
             return;
         }
-        if (categoryIndex < 0 || categoryIndex > categories.size()) {
+        int maxCategoryIndex = categories.size() - 1 + (scriptAddonPresent ? 1 : 0);
+        if (categoryIndex < 0 || categoryIndex > maxCategoryIndex) {
             categoryIndex = 0;
         }
-        debugCategory = categoryIndex == categories.size();
+        debugCategory = scriptAddonPresent && categoryIndex == categories.size();
 
         maxVisibleRows = Math.max(3, Math.min(8, (this.height - 16 - CONTENT_TOP - FOOTER_AREA) / ROW_HEIGHT));
         panelWidth = Math.min(460, this.width - 16);
@@ -75,7 +81,7 @@ public class ServerConfigScreen extends Screen {
         footerY = panelTop + panelHeight - 28;
         int mainWidth = panelWidth - SIDEBAR_WIDTH;
 
-        int totalTabs = categories.size() + 1;
+        int totalTabs = categories.size() + (scriptAddonPresent ? 1 : 0);
         for (int i = 0; i < totalTabs; i++) {
             int targetIndex = i;
             String label = i < categories.size() ? categories.get(i).label() : "Debug";
@@ -159,7 +165,7 @@ public class ServerConfigScreen extends Screen {
         Button reset = Button.builder(Component.literal("Reset Defaults"), button -> {
             try {
                 List<net.neoforged.neoforge.common.ModConfigSpec.ConfigValue<?>> values = new ArrayList<>();
-                for (ServerConfigCatalog.Category category : categories) {
+                for (ServerConfigCatalog.Category category : allCategories) {
                     for (ServerConfigCatalog.Entry entry : category.entries()) {
                         values.add(entry.value());
                     }

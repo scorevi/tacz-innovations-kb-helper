@@ -8,7 +8,7 @@
   "kbhelper.anvil_hint.attachment_cap_reached": "Part reached its fusion cap",
   "kbhelper.anvil_hint.gun_cap_reached": "Gun fusion cap reached",
   "kbhelper.anvil_hint.companion_disabled": "Feature disabled in companion config",
-  "kbhelper.anvil_hint.tier_donor_blocked": "UF/PF guns can't be used as donors",
+  "kbhelper.anvil_hint.tier_donor_blocked": "Donor tier doesn't match this chassis",
   "kbhelper.anvil_hint.legacy_donor_blocked": "Legacy fused guns can't be used as donors",
   "kbhelper.anvil_hint.incompatible_pair": "These items can't be combined here"
 }

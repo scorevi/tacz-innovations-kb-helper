@@ -10,6 +10,7 @@ import net.minecraft.network.chat.Component;
 public class KbConfigHomeScreen extends Screen {
 
     private final Screen parent;
+    private final boolean scriptAddonPresent;
     private int panelLeft;
     private int panelTop;
     private int panelWidth;
@@ -20,6 +21,7 @@ public class KbConfigHomeScreen extends Screen {
     public KbConfigHomeScreen(Screen parent) {
         super(Component.literal("KB Helper Configuration"));
         this.parent = parent;
+        this.scriptAddonPresent = ScriptAddonPresence.isScriptAddonPresent();
     }
 
     @Override
@@ -52,7 +54,9 @@ public class KbConfigHomeScreen extends Screen {
         graphics.drawString(this.font, titleText,
                 panelLeft + (panelWidth - this.font.width(titleText)) / 2, panelTop + 14, 0xFFFFFF);
         drawDescription(graphics, "Text shadow, backdrop, and HUD colors.", panelTop + 72);
-        drawDescription(graphics, "Fuse caps, pre-baked stats, and loot tiers.", panelTop + 116);
+        drawDescription(graphics, scriptAddonPresent
+                ? "Fuse caps, pre-baked stats, and loot tiers."
+                : "Companion settings (KubeJS script addon not detected).", panelTop + 116);
 
         for (Renderable renderable : this.renderables) {
             renderable.render(graphics, mouseX, mouseY, partialTick);
