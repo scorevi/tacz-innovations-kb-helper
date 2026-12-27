@@ -113,6 +113,20 @@ class HudClientConfigParserTest {
     }
 
     @Test
+    void quotedAndPaddedBooleansAreAccepted() {
+        String toml = """
+                enableReadabilityTweaks = "true"
+                forceTextShadow = 'false'
+                drawBackdrop = " TRUE "
+                """;
+        HudClientConfigParser.Values values = HudClientConfigParser.parse(toml);
+        assertNotNull(values);
+        assertEquals(Boolean.TRUE, values.enableReadabilityTweaks());
+        assertEquals(Boolean.FALSE, values.forceTextShadow());
+        assertEquals(Boolean.TRUE, values.drawBackdrop());
+    }
+
+    @Test
     void nullInputReturnsNull() {
         assertNull(HudClientConfigParser.parse(null));
     }

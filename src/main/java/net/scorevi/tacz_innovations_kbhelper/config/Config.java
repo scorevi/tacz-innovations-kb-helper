@@ -71,7 +71,7 @@ public final class Config {
                 .define(ENABLE_AMMO_CAPACITY_BONUS_KEY, true);
         MAX_AMMO_CAPACITY_BONUS = builder
                 .comment("Maximum AmmoCapacityBonus applied to a single gun. Values above this are clamped.")
-                .comment("Set to 0 to disable the bonus effect. Conservative default is 100; allowed range is 0..10000.")
+                .comment("Set to 0 to disable the gun AmmoCapacityBonus effect only; magazine capacity/tier bonuses are independent. Conservative default is 100; allowed range is 0..10000.")
                 .defineInRange(MAX_AMMO_CAPACITY_BONUS_KEY, 100, 0, 10000);
         ENABLE_MAGAZINE_CAPACITY_BONUS = builder
                 .comment("Enables the read-only Kitbash.Ext MagazineCapacityPercent effect on compatible magazine attachments.")
@@ -135,8 +135,8 @@ public final class Config {
                 .comment("Applied by KubeJS when generating wildcard loot. Disable to stop rolling new PF guns.")
                 .define(PREFUSED_ENABLED_KEY, true);
         PREFUSED_CHANCE = builder
-                .comment("Chance for each generated wildcard gun to roll PF instead of UF (0.02 = 2%). Range 0.0..1.0. Applied by KubeJS.")
-                .defineInRange(PREFUSED_CHANCE_KEY, 0.02, 0.0, 1.0);
+                .comment("Chance for each generated wildcard gun to roll PF instead of UF (0.015 = 1.5%). Range 0.0..1.0. Applied by KubeJS.")
+                .defineInRange(PREFUSED_CHANCE_KEY, 0.015, 0.0, 1.0);
         PREFUSED_MARKER_PREFIX = builder
                 .comment("Text placed at the start of every new PF serial. Example: 'PF-' gives PF-018F4939; 'RX-' gives RX-018F4939.")
                 .comment("1-16 characters, no spaces. Only affects newly generated loot; existing PF guns keep their stamped serial.")
@@ -149,12 +149,12 @@ public final class Config {
                 .comment("XP level cost for one PF dragon-head cap upgrade. Range 1..300; default 39. Applied by KubeJS anvil fusion.")
                 .defineInRange(PREFUSED_DRAGON_HEAD_XP_COST_KEY, 39, 1, 300);
         PREFUSED_BONUS_PERCENT_MIN = builder
-                .comment("Minimum PF baked stat bonus as a fraction of the gun's base stats (0.08 = +8%). Range 0.0..1.0.")
+                .comment("Minimum PF baked stat bonus as a fraction of the gun's base stats (0.06 = +6%). Range 0.0..1.0.")
                 .comment("Folded into new PF guns' baked damage/armor-pierce/headshot/pierce/velocity during loot generation.")
-                .defineInRange(PREFUSED_BONUS_PERCENT_MIN_KEY, 0.08, 0.0, 1.0);
+                .defineInRange(PREFUSED_BONUS_PERCENT_MIN_KEY, 0.06, 0.0, 1.0);
         PREFUSED_BONUS_PERCENT_MAX = builder
-                .comment("Maximum PF baked stat bonus as a fraction of the gun's base stats (0.16 = +16%). Range 0.0..1.0.")
-                .defineInRange(PREFUSED_BONUS_PERCENT_MAX_KEY, 0.16, 0.0, 1.0);
+                .comment("Maximum PF baked stat bonus as a fraction of the gun's base stats (0.12 = +12%). Range 0.0..1.0.")
+                .defineInRange(PREFUSED_BONUS_PERCENT_MAX_KEY, 0.12, 0.0, 1.0);
         builder.pop();
 
         SPEC = builder.build();
@@ -201,7 +201,7 @@ public final class Config {
             return ENABLE_AMMO_CAPACITY_BONUS.get();
         }
         ServerConfigFileReader.Snapshot snapshot = getFallbackSnapshot();
-        return snapshot != null && snapshot.getBoolean("", ENABLE_AMMO_CAPACITY_BONUS_KEY, false);
+        return snapshot != null && snapshot.getBoolean("", ENABLE_AMMO_CAPACITY_BONUS_KEY, true);
     }
 
     public static int getMaxAmmoCapacityBonus() {
@@ -210,7 +210,7 @@ public final class Config {
         }
         ServerConfigFileReader.Snapshot snapshot = getFallbackSnapshot();
         return snapshot != null
-                ? clampInt(snapshot.getInt("", MAX_AMMO_CAPACITY_BONUS_KEY, 0), 0, 10000)
+                ? clampInt(snapshot.getInt("", MAX_AMMO_CAPACITY_BONUS_KEY, 100), 0, 10000)
                 : 0;
     }
 
@@ -219,7 +219,7 @@ public final class Config {
             return ENABLE_MAGAZINE_CAPACITY_BONUS.get();
         }
         ServerConfigFileReader.Snapshot snapshot = getFallbackSnapshot();
-        return snapshot != null && snapshot.getBoolean("", ENABLE_MAGAZINE_CAPACITY_BONUS_KEY, false);
+        return snapshot != null && snapshot.getBoolean("", ENABLE_MAGAZINE_CAPACITY_BONUS_KEY, true);
     }
 
     public static double getMaxMagazineCapacityBonusPercent() {
@@ -228,7 +228,7 @@ public final class Config {
         }
         ServerConfigFileReader.Snapshot snapshot = getFallbackSnapshot();
         return snapshot != null
-                ? clampDouble(snapshot.getDouble("", MAX_MAGAZINE_CAPACITY_BONUS_PERCENT_KEY, 0.0), 0.0, 10.0)
+                ? clampDouble(snapshot.getDouble("", MAX_MAGAZINE_CAPACITY_BONUS_PERCENT_KEY, 1.0), 0.0, 10.0)
                 : 0.0;
     }
 
@@ -237,7 +237,7 @@ public final class Config {
             return ENABLE_MAGAZINE_TIER_OVERRIDE.get();
         }
         ServerConfigFileReader.Snapshot snapshot = getFallbackSnapshot();
-        return snapshot != null && snapshot.getBoolean("", ENABLE_MAGAZINE_TIER_OVERRIDE_KEY, false);
+        return snapshot != null && snapshot.getBoolean("", ENABLE_MAGAZINE_TIER_OVERRIDE_KEY, true);
     }
 
     public static int getMaxMagazineTierOverride() {
@@ -246,7 +246,7 @@ public final class Config {
         }
         ServerConfigFileReader.Snapshot snapshot = getFallbackSnapshot();
         return snapshot != null
-                ? clampInt(snapshot.getInt("", MAX_MAGAZINE_TIER_OVERRIDE_KEY, 0), 1, 3)
+                ? clampInt(snapshot.getInt("", MAX_MAGAZINE_TIER_OVERRIDE_KEY, 3), 1, 3)
                 : 0;
     }
 
@@ -255,32 +255,32 @@ public final class Config {
             return ENABLE_IMMUTABLE_STAT_BONUS.get();
         }
         ServerConfigFileReader.Snapshot snapshot = getFallbackSnapshot();
-        return snapshot != null && snapshot.getBoolean("", ENABLE_IMMUTABLE_STAT_BONUS_KEY, false);
+        return snapshot != null && snapshot.getBoolean("", ENABLE_IMMUTABLE_STAT_BONUS_KEY, true);
     }
 
     public static double getMaxReloadTimeReduction() {
-        return readReduction(MAX_RELOAD_TIME_REDUCTION, MAX_RELOAD_TIME_REDUCTION_KEY);
+        return readReduction(MAX_RELOAD_TIME_REDUCTION, MAX_RELOAD_TIME_REDUCTION_KEY, 0.35);
     }
 
     public static double getMaxBoltTimeReduction() {
-        return readReduction(MAX_BOLT_TIME_REDUCTION, MAX_BOLT_TIME_REDUCTION_KEY);
+        return readReduction(MAX_BOLT_TIME_REDUCTION, MAX_BOLT_TIME_REDUCTION_KEY, 0.30);
     }
 
     public static double getMaxSprintTimeReduction() {
-        return readReduction(MAX_SPRINT_TIME_REDUCTION, MAX_SPRINT_TIME_REDUCTION_KEY);
+        return readReduction(MAX_SPRINT_TIME_REDUCTION, MAX_SPRINT_TIME_REDUCTION_KEY, 0.35);
     }
 
     public static double getMaxDrawTimeReduction() {
-        return readReduction(MAX_DRAW_TIME_REDUCTION, MAX_DRAW_TIME_REDUCTION_KEY);
+        return readReduction(MAX_DRAW_TIME_REDUCTION, MAX_DRAW_TIME_REDUCTION_KEY, 0.30);
     }
 
-    private static double readReduction(ModConfigSpec.DoubleValue specValue, String key) {
+    private static double readReduction(ModConfigSpec.DoubleValue specValue, String key, double fallback) {
         if (specLoaded()) {
             return clampDouble(specValue.get(), 0.0, 0.9);
         }
         ServerConfigFileReader.Snapshot snapshot = getFallbackSnapshot();
         return snapshot != null
-                ? clampDouble(snapshot.getDouble("", key, 0.0), 0.0, 0.9)
+                ? clampDouble(snapshot.getDouble("", key, fallback), 0.0, 0.9)
                 : 0.0;
     }
 
@@ -333,11 +333,6 @@ public final class Config {
         return sanitizeMarkerPrefix(raw, "UF-");
     }
 
-    public static String getUnfusedNameSuffix() {
-        // Legacy accessor: nameSuffix no longer affects item names (the stamped serial is used).
-        return "UF";
-    }
-
     public static boolean isPrefusedGunsEnabled() {
         if (specLoaded()) {
             return PREFUSED_ENABLED.get();
@@ -352,8 +347,8 @@ public final class Config {
         }
         ServerConfigFileReader.Snapshot snapshot = getFallbackSnapshot();
         return snapshot != null
-                ? clampDouble(snapshot.getDouble(PREFUSED_SECTION, PREFUSED_CHANCE_KEY, 0.02), 0.0, 1.0)
-                : 0.02;
+                ? clampDouble(snapshot.getDouble(PREFUSED_SECTION, PREFUSED_CHANCE_KEY, 0.015), 0.0, 1.0)
+                : 0.015;
     }
 
     public static String getPrefusedMarkerPrefix() {
@@ -367,11 +362,6 @@ public final class Config {
                     : "PF-";
         }
         return sanitizeMarkerPrefix(raw, "PF-");
-    }
-
-    public static String getPrefusedNameSuffix() {
-        // Legacy accessor: nameSuffix no longer affects item names (the stamped serial is used).
-        return "PF";
     }
 
     public static int getPrefusedMaxFusionCap() {
@@ -400,8 +390,8 @@ public final class Config {
         }
         ServerConfigFileReader.Snapshot snapshot = getFallbackSnapshot();
         return snapshot != null
-                ? clampDouble(snapshot.getDouble(PREFUSED_SECTION, PREFUSED_BONUS_PERCENT_MIN_KEY, 0.08), 0.0, 1.0)
-                : 0.08;
+                ? clampDouble(snapshot.getDouble(PREFUSED_SECTION, PREFUSED_BONUS_PERCENT_MIN_KEY, 0.06), 0.0, 1.0)
+                : 0.06;
     }
 
     public static double getPrefusedBonusPercentMax() {
@@ -412,8 +402,8 @@ public final class Config {
         } else {
             ServerConfigFileReader.Snapshot snapshot = getFallbackSnapshot();
             rawMax = snapshot != null
-                    ? snapshot.getDouble(PREFUSED_SECTION, PREFUSED_BONUS_PERCENT_MAX_KEY, 0.16)
-                    : 0.16;
+                    ? snapshot.getDouble(PREFUSED_SECTION, PREFUSED_BONUS_PERCENT_MAX_KEY, 0.12)
+                    : 0.12;
         }
         return Math.max(min, clampDouble(rawMax, 0.0, 1.0));
     }
@@ -431,11 +421,6 @@ public final class Config {
 
     private static String sanitizeMarkerPrefix(String value, String fallback) {
         String normalized = TierLabelRules.normalizePrefix(value);
-        return normalized != null ? normalized : fallback;
-    }
-
-    private static String sanitizeSuffix(String value, String fallback) {
-        String normalized = TierLabelRules.normalizeSuffix(value);
         return normalized != null ? normalized : fallback;
     }
 }

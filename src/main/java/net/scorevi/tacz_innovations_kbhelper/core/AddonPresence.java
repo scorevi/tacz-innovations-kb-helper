@@ -33,7 +33,7 @@ public final class AddonPresence {
         return version;
     }
 
-    static void reset() {
+    public static void reset() {
         active = false;
         version = "";
     }

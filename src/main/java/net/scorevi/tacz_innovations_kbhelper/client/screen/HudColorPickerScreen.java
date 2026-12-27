@@ -145,7 +145,9 @@ public class HudColorPickerScreen extends Screen {
         }
         errorMessage = null;
         updatingControls = true;
-        alpha = (parsed >>> 24) & 0xFF;
+        if (!isSixHexDigits(text)) {
+            alpha = (parsed >>> 24) & 0xFF;
+        }
         red = (parsed >>> 16) & 0xFF;
         green = (parsed >>> 8) & 0xFF;
         blue = parsed & 0xFF;
@@ -168,9 +170,27 @@ public class HudColorPickerScreen extends Screen {
                     : "Invalid hex. Use #RRGGBB.");
             return;
         }
-        int result = allowAlpha ? parsed : (0xFF000000 | (parsed & 0xFFFFFF));
+        int result;
+        if (!allowAlpha) {
+            result = 0xFF000000 | (parsed & 0xFFFFFF);
+        } else if (isSixHexDigits(hexBox.getValue())) {
+            result = (alpha & 0xFF) << 24 | (parsed & 0xFFFFFF);
+        } else {
+            result = parsed;
+        }
         onApply.accept(result);
         onClose();
+    }
+
+    private static boolean isSixHexDigits(String text) {
+        if (text == null) {
+            return false;
+        }
+        String trimmed = text.trim();
+        if (trimmed.startsWith("#")) {
+            trimmed = trimmed.substring(1);
+        }
+        return trimmed.length() == 6;
     }
 
     private Integer parseHexInput(String text) {

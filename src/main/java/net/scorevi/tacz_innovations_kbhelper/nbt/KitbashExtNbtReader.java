@@ -16,6 +16,15 @@ public final class KitbashExtNbtReader {
     private static final String VERSION_KEY = "Version";
     private static final String AMMO_CAPACITY_BONUS_KEY = "AmmoCapacityBonus";
 
+    private static final class Cache {
+        private CustomData customData;
+        private int maxBonusCap;
+        private KitbashExt ext = KitbashExt.NONE;
+        private boolean valid;
+    }
+
+    private static final ThreadLocal<Cache> CACHE = ThreadLocal.withInitial(Cache::new);
+
     private KitbashExtNbtReader() {
     }
 
@@ -27,7 +36,22 @@ public final class KitbashExtNbtReader {
         if (customData == null || customData.isEmpty()) {
             return KitbashExt.NONE;
         }
+        // Ammo-count queries happen frequently (HUD/reload/scanning); reuse the clamped parse
+        // while the stack's immutable custom-data component and cap are unchanged.
+        Cache cache = CACHE.get();
+        if (cache.valid && cache.customData == customData && cache.maxBonusCap == maxBonusCap) {
+            return cache.ext;
+        }
         CompoundTag root = customData.copyTag();
+        KitbashExt result = parseRoot(root, maxBonusCap);
+        cache.customData = customData;
+        cache.maxBonusCap = maxBonusCap;
+        cache.ext = result;
+        cache.valid = true;
+        return result;
+    }
+
+    private static KitbashExt parseRoot(CompoundTag root, int maxBonusCap) {
         if (root == null || root.isEmpty()) {
             return KitbashExt.NONE;
         }

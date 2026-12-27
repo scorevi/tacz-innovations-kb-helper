@@ -19,6 +19,14 @@ public final class ImmutableStatExtNbtReader {
     private static final String SPRINT_TIME_SCALE_KEY = "SprintTimeScale";
     private static final String DRAW_TIME_SCALE_KEY = "DrawTimeScale";
 
+    private static final class Cache {
+        private CustomData customData;
+        private ImmutableStatExt ext = ImmutableStatExt.NONE;
+        private boolean valid;
+    }
+
+    private static final ThreadLocal<Cache> CACHE = ThreadLocal.withInitial(Cache::new);
+
     private ImmutableStatExtNbtReader() {
     }
 
@@ -30,7 +38,21 @@ public final class ImmutableStatExtNbtReader {
         if (customData == null || customData.isEmpty()) {
             return ImmutableStatExt.NONE;
         }
+        // Timing getters run on every reload/bolt/sprint/draw calculation; reuse the parsed
+        // result while the stack's immutable custom-data component instance is unchanged.
+        Cache cache = CACHE.get();
+        if (cache.valid && cache.customData == customData) {
+            return cache.ext;
+        }
         CompoundTag root = customData.copyTag();
+        ImmutableStatExt result = parseRoot(root);
+        cache.customData = customData;
+        cache.ext = result;
+        cache.valid = true;
+        return result;
+    }
+
+    private static ImmutableStatExt parseRoot(CompoundTag root) {
         if (root == null || root.isEmpty()) {
             return ImmutableStatExt.NONE;
         }

@@ -67,7 +67,7 @@ public final class ServerConfigValidation {
             if (!Float.isFinite((Float) candidate)) {
                 throw new IllegalArgumentException("Number must be finite.");
             }
-        } else if (type == String.class || type == CharSequence.class) {
+        } else if (type == String.class) {
             if (!(candidate instanceof String)) {
                 throw new IllegalArgumentException("Value must be text.");
             }
@@ -93,7 +93,7 @@ public final class ServerConfigValidation {
         try {
             valid = spec.test(normalized);
         } catch (Throwable t) {
-            valid = true;
+            valid = false;
         }
         if (!valid) {
             throw new IllegalArgumentException(rangeErrorMessage(spec));

@@ -33,8 +33,13 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 public final class StructureLootScanner {
+    private static final Logger LOGGER = LoggerFactory.getLogger("tacz_innovations_kbhelper");
+    private static final long MAX_TEMPLATE_NBT_BYTES = 64L * 1024L * 1024L;
+    private static final long SCAN_TIMEOUT_SECONDS = 120L;
     private static final String[] CONTAINER_KEYWORDS = {"chest", "barrel", "crate", "shulker", "stash", "supply"};
     private static final ConcurrentHashMap<String, Boolean> CONTAINER_BLOCK_CACHE = new ConcurrentHashMap<>();
     private static volatile List<BlockEntityType<?>> blockEntityTypes;
@@ -46,31 +51,39 @@ public final class StructureLootScanner {
         if (resourceManager == null) return null;
         Map<ResourceLocation, Resource> templateResources;
         Map<ResourceLocation, Resource> worldgenResources;
+        boolean worldgenListingFailed = false;
         try {
             templateResources = resourceManager.listResources("structure", rl -> rl.getPath().endsWith(".nbt"));
         } catch (Throwable t) {
+            LOGGER.warn("[tacz_wildcard] Structure template listing failed: {}", t.toString());
             return null;
         }
         try {
             worldgenResources = resourceManager.listResources("worldgen", rl -> rl.getPath().endsWith(".json"));
         } catch (Throwable t) {
+            worldgenListingFailed = true;
             worldgenResources = Collections.emptyMap();
+            LOGGER.warn("[tacz_wildcard] Worldgen listing failed (continuing with structure templates): {}", t.toString());
         }
-        if (templateResources.isEmpty() && worldgenResources.isEmpty()) return Collections.emptyList();
+        if (templateResources.isEmpty() && worldgenResources.isEmpty()) {
+            return worldgenListingFailed ? null : Collections.emptyList();
+        }
 
         Set<String> tables = ConcurrentHashMap.newKeySet();
         AtomicInteger failed = new AtomicInteger();
+        int totalTasks = templateResources.size() + worldgenResources.size();
         int threads = Math.max(2, Math.min(12, Runtime.getRuntime().availableProcessors()));
         ExecutorService pool = Executors.newFixedThreadPool(threads, r -> {
             Thread thread = new Thread(r, "tacz-wildcard-structure-scan");
             thread.setDaemon(true);
             return thread;
         });
+        boolean completed = false;
         try {
             for (Resource resource : templateResources.values()) {
                 pool.execute(() -> {
                     try (InputStream in = resource.open()) {
-                        CompoundTag root = NbtIo.readCompressed(in, NbtAccounter.unlimitedHeap());
+                        CompoundTag root = NbtIo.readCompressed(in, NbtAccounter.create(MAX_TEMPLATE_NBT_BYTES));
                         extractTemplate(root, tables);
                     } catch (Throwable t) {
                         failed.incrementAndGet();
@@ -88,13 +101,22 @@ public final class StructureLootScanner {
                 });
             }
             pool.shutdown();
-            pool.awaitTermination(5, TimeUnit.MINUTES);
+            completed = pool.awaitTermination(SCAN_TIMEOUT_SECONDS, TimeUnit.SECONDS);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         } finally {
             pool.shutdownNow();
         }
-
+        if (!completed) {
+            LOGGER.warn("[tacz_wildcard] Structure scan did not finish within {} seconds; returning no result for fallback.", SCAN_TIMEOUT_SECONDS);
+            return null;
+        }
+        int failedCount = failed.get();
+        if (failedCount > 0) {
+            LOGGER.warn("[tacz_wildcard] Structure scan failed on {} of {} resources; returning no result for fallback.",
+                    failedCount, totalTasks);
+            return null;
+        }
         List<String> result = new ArrayList<>(tables);
         Collections.sort(result);
         return result;

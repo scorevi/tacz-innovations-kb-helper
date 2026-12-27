@@ -44,6 +44,10 @@ public final class AnvilHintStore {
         HINTS.remove(playerUuid);
     }
 
+    public static void clearAll() {
+        HINTS.clear();
+    }
+
     public static Hint getHint(UUID playerUuid, int containerId) {
         if (playerUuid == null) {
             return null;

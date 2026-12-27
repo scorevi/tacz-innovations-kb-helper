@@ -1,10 +1,14 @@
 package net.scorevi.tacz_innovations_kbhelper.config;
 
 import net.neoforged.neoforge.common.ModConfigSpec;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.List;
 
 public final class ServerConfigEditing {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger("tacz_innovations_kbhelper");
 
     private ServerConfigEditing() {
     }
@@ -29,9 +33,9 @@ public final class ServerConfigEditing {
     }
 
     @SuppressWarnings("unchecked")
-    public static void resetAllToDefaults(List<ModConfigSpec.ConfigValue<?>> values) {
+    public static boolean resetAllToDefaults(List<ModConfigSpec.ConfigValue<?>> values) {
         if (!isLoaded() || values == null) {
-            return;
+            return false;
         }
         try {
             for (ModConfigSpec.ConfigValue<?> value : values) {
@@ -43,7 +47,10 @@ public final class ServerConfigEditing {
                 value.clearCache();
             }
             Config.SPEC.save();
-        } catch (Throwable ignored) {
+            return true;
+        } catch (Throwable t) {
+            LOGGER.warn("[tacz_kitbash] Resetting server config defaults failed: {}", t.toString());
+            return false;
         }
     }
 }
