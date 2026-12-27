@@ -14,8 +14,8 @@ TaCZ Innovations - KB Helper reads `Kitbash` extension data from TaCZ item custo
 ## Distribution
 
 - Published separately on CurseForge as a companion mod project.
-- Bundled with the TaCZ Innovations addon archive under `/mods` and `/kubejs`.
-- The addon's CurseForge page remains dedicated to the KubeJS script addon; the companion mod stays a separate CurseForge project.
+- Bundled with the TaCZ Innovations addon archive under `/mods` and `/kubejs` on the addon's official GitHub repo.
+- The addon's CurseForge page remains dedicated to the KubeJS script addon with custom license. The companion mod stays as a separate CurseForge project and has GPL-3.0 license. Once the KubeJS addon and this companion mod is merged into a single Java mod, the license will be changed to GPL3.0 permanently.
 
 ## License
 
