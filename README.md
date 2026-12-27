@@ -1,24 +1,50 @@
 # TaCZ Innovations - KB Helper
 
-Standalone, read-only companion mod for **Timeless and Classics Zero (TaCZ)** on Minecraft `1.21.1` and NeoForge `21.1.x`.
+An optional companion mod for **TaCZ Innovations** on Minecraft 1.21.1 / NeoForge 21.1.x.
 
-TaCZ Innovations - KB Helper reads `Kitbash` extension data from TaCZ item custom data and provides configurable stat handling, HUD readability options, in-game config editors, and wildcard loot integration. It does not write back to TaCZ item data or mutate shared TaCZ state.
+It adds extra rewards and quality-of-life features on top of the TaCZ Innovations addon: fusion stat upgrades, capacity and handling bonuses, tiered loot, anvil hints, HUD readability options, and in-game settings screens. The addon's scripts work without this mod, and this mod works on its own for its companion-only features.
+
+## What it adds
+
+- **Magazine capacity and handling upgrades** from gun and attachment fusion, shown as `Capacity:` and `Handling:` lines in tooltips.
+- **Hybrid magazines:** fused extended magazines can gain extra capacity or use a higher capacity tier.
+- **Tiered loot:** Unfused (`UF-...`) and rare Pre-Fused (`PF-...`) guns, plus A-UF/A-PF attachments, with baked bonuses and clear anvil hints when a fusion is blocked.
+- **Dynamic wildcard loot:** new containers receive wildcard loot immediately, without waiting for a restart.
+- **Anvil hints:** blocked anvil combinations show a short reason above the anvil before you take the result.
+- **HUD options:** optional readability tweaks for ammo display text, shadows, and backdrop colors.
+- **In-game settings:** edit companion server and client settings from the mod menu, including server settings when hosting.
 
 ## Requirements
 
 - Minecraft `1.21.1`
 - NeoForge `21.1.x`
-- TaCZ `1.2.0-hotfix2` (tested baseline)
 - Java `21`
+- TaCZ `1.2.0` or newer (tested with `1.2.0-hotfix2`)
+- TaCZ Innovations script addon (optional; needed for fusion bonuses and tiered loot)
 
-## Distribution
+## Installation
 
-- Published separately on CurseForge as a companion mod project.
-- Bundled with the TaCZ Innovations addon archive under `/mods` and `/kubejs` on the addon's official GitHub repo.
-- The addon's CurseForge page remains dedicated to the KubeJS script addon with custom license. The companion mod stays as a separate CurseForge project and has GPL-3.0 license. Once the KubeJS addon and this companion mod is merged into a single Java mod, the license will be changed to GPL3.0 permanently.
+1. Close Minecraft.
+2. Place the companion jar in your instance's `mods/` folder.
+3. If you use the TaCZ Innovations script addon, install or update it in `kubejs/server_scripts/`.
+4. Start the game and join your world.
 
-## License
+Updating the companion while a world is open requires a game restart before changes take effect.
 
-This project uses the **GNU General Public License v3.0 (GNU GPL-3.0)**.
+## Settings
 
-The GPL-3.0 license is required because this mod integrates with and touches TaCZ internals through mixins, and must comply with TaCZ's licensing terms. See <https://www.gnu.org/licenses/gpl-3.0.html> for the full license text.
+- **Server settings** are available from the companion's settings screen. Options controlled by the TaCZ Innovations scripts are shown only while the script addon is installed.
+- **Client settings** cover HUD readability and are saved to the client config file.
+- Changes to settings take effect on the next reload or world restart where required.
+
+## Compatibility
+
+- Designed for single-player and LAN-style play; dedicated-server multiplayer is not supported by the current addon scope.
+- The companion reads the addon's item data but does not overwrite your items; the script addon remains the only writer of its data.
+- Gunsmith Lib is optional and only needed for the addon's fusion abilities.
+- Apotheosis: Modern Ragnarok (AMR), Curios, Sophisticated Backpacks/Storage, Advanced Loot Info, Easy Anvils, and Apothic Enchanting are supported when installed.
+
+## Distribution and license
+
+- Available on CurseForge as a standalone companion project and included with the TaCZ Innovations addon archive.
+- Licensed under the **GNU General Public License v3.0 (GPL-3.0)**. See <https://www.gnu.org/licenses/gpl-3.0.html> for the full license text.
