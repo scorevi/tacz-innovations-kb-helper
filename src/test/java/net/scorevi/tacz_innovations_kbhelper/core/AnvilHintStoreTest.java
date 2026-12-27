@@ -136,4 +136,17 @@ class AnvilHintStoreTest {
     void clearPlayerNullIsSafe() {
         assertDoesNotThrow(() -> AnvilHintStore.clearPlayer(null));
     }
+
+    @Test
+    void clearAllRemovesEveryPlayerHint() {
+        UUID first = UUID.randomUUID();
+        UUID second = UUID.randomUUID();
+        AnvilHintStore.setHint(first.toString(), 1, "donor_locked", "");
+        AnvilHintStore.setHint(second.toString(), 2, "gun_cap_reached", "");
+
+        AnvilHintStore.clearAll();
+
+        assertNull(AnvilHintStore.getHint(first, 1));
+        assertNull(AnvilHintStore.getHint(second, 2));
+    }
 }

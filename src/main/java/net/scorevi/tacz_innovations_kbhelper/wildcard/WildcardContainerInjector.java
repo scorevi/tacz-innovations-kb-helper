@@ -46,7 +46,7 @@ public final class WildcardContainerInjector {
     private static long lastErrorLog = 0L;
     private static final Map<LootTable, ResourceLocation> TABLE_IDS = Collections.synchronizedMap(new WeakHashMap<>());
     private static final Set<String> TOUCHED_TABLES = ConcurrentHashMap.newKeySet();
-    private static final Set<String> STATIC_COVERED_TABLES = ConcurrentHashMap.newKeySet();
+    private static volatile Set<String> STATIC_COVERED_TABLES = Collections.emptySet();
     private static final AtomicLong CONTAINER_FILLS = new AtomicLong();
     private static final AtomicLong INJECTIONS = new AtomicLong();
     private static volatile String runtimeAddonTableJson = null;
@@ -106,11 +106,13 @@ public final class WildcardContainerInjector {
     }
 
     public static void setCoveredTables(java.util.Collection<String> tableIds) {
-        STATIC_COVERED_TABLES.clear();
-        if (tableIds == null) return;
-        for (String id : tableIds) {
-            if (id != null && !id.isEmpty()) STATIC_COVERED_TABLES.add(id);
+        Set<String> next = ConcurrentHashMap.newKeySet();
+        if (tableIds != null) {
+            for (String id : tableIds) {
+                if (id != null && !id.isEmpty()) next.add(id);
+            }
         }
+        STATIC_COVERED_TABLES = next;
     }
 
     // KubeJS pushes the freshly generated addon_guns loot table JSON here after a runtime refresh.
@@ -143,6 +145,17 @@ public final class WildcardContainerInjector {
 
     public static void clearRuntimeAddonTable() {
         setRuntimeAddonTableJson(null);
+    }
+
+    public static void resetServerState() {
+        setRuntimeAddonTableJson(null);
+        STATIC_COVERED_TABLES = Collections.emptySet();
+        TOUCHED_TABLES.clear();
+        CONTAINER_FILLS.set(0L);
+        INJECTIONS.set(0L);
+        wildcardRebuildRequested.set(false);
+        dropChance = 0.10d;
+        lastErrorLog = 0L;
     }
 
     public static boolean hasRuntimeAddonTable() {
@@ -201,6 +214,14 @@ public final class WildcardContainerInjector {
     }
 
     public static void inject(LootTable sourceTable, Container container, LootParams params) {
+        ServerLevel fallbackLevel = params != null ? params.getLevel() : null;
+        long fallbackSeed = fallbackLevel != null
+                ? fallbackLevel.getRandom().nextLong()
+                : ThreadLocalRandom.current().nextLong();
+        inject(sourceTable, container, params, fallbackSeed);
+    }
+
+    public static void inject(LootTable sourceTable, Container container, LootParams params, long fillSeed) {
         try {
             if (container == null || params == null) return;
             if (!(container instanceof BlockEntity blockEntity)) return;
@@ -213,6 +234,7 @@ public final class WildcardContainerInjector {
                 if (tableId != null) {
                     String idText = tableId.toString();
                     TOUCHED_TABLES.add(idText);
+                    if (ADDON_TABLE_ID.equals(tableId)) return;
                     if (STATIC_COVERED_TABLES.contains(idText)) return;
                 }
             } catch (Throwable ignored) {
@@ -227,11 +249,13 @@ public final class WildcardContainerInjector {
             LootTable table = getRuntimeAddonTable();
             if (table == null) table = level.getServer().reloadableRegistries().getLootTable(ADDON_TABLE_KEY);
             if (table == null) return;
+            if (sourceTable == table) return;
 
-            List<ItemStack> generated = table.getRandomItems(params, level.getRandom().nextLong());
+            List<ItemStack> generated = table.getRandomItems(params, fillSeed);
             if (generated == null || generated.isEmpty()) return;
             INJECTIONS.incrementAndGet();
 
+            boolean anyPlaced = false;
             for (ItemStack stack : generated) {
                 if (stack == null || stack.isEmpty()) continue;
                 boolean placed = false;
@@ -241,6 +265,7 @@ public final class WildcardContainerInjector {
                     if (existing == null || existing.isEmpty()) {
                         container.setItem(i, stack.copy());
                         placed = true;
+                        anyPlaced = true;
                         break;
                     }
                 }
@@ -251,7 +276,9 @@ public final class WildcardContainerInjector {
                     }
                 }
             }
-            container.setChanged();
+            if (anyPlaced) {
+                container.setChanged();
+            }
         } catch (Throwable t) {
             long now = System.currentTimeMillis();
             if (now - lastErrorLog > 60000L) {

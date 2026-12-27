@@ -34,16 +34,17 @@ public final class AmmoCapacityResolver {
         if (baseWithAttachments <= 0) {
             return baseWithAttachments;
         }
-        if (maxTotalBonusCap <= 0) {
-            return baseWithAttachments;
-        }
         if (!gunBonusEnabled && !magazineBonusEnabled) {
             return baseWithAttachments;
         }
-        long roundCap = maxTotalBonusCap;
+        // maxTotalBonusCap is the gun AmmoCapacityBonus cap. Zero/negative disables only the gun
+        // bonus; magazine capacity percent remains controlled by its own enable flag/percent cap.
+        boolean hasCombinedRoundCap = maxTotalBonusCap > 0;
+        long roundCap = hasCombinedRoundCap ? maxTotalBonusCap : Long.MAX_VALUE;
 
         long gunBonus = 0;
-        if (gunBonusEnabled && gunExt != null && gunExt.version() == KitbashExtParser.SUPPORTED_VERSION) {
+        if (gunBonusEnabled && hasCombinedRoundCap && gunExt != null
+                && gunExt.version() == KitbashExtParser.SUPPORTED_VERSION) {
             Integer bonus = gunExt.ammoCapacityBonus();
             if (bonus != null && bonus > 0) {
                 gunBonus = Math.min((long) bonus, roundCap);
@@ -68,7 +69,8 @@ public final class AmmoCapacityResolver {
             }
         }
 
-        long totalBonus = Math.min(roundCap, gunBonus + magazineBonus);
+        long sumBonus = gunBonus + magazineBonus;
+        long totalBonus = hasCombinedRoundCap ? Math.min(roundCap, sumBonus) : sumBonus;
         if (totalBonus <= 0) {
             return baseWithAttachments;
         }

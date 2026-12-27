@@ -152,10 +152,6 @@ public class ServerValueEditScreen extends Screen {
         return text;
     }
 
-    private String rangeErrorMessage() {
-        return ServerConfigValidation.rangeErrorMessage(entry.spec());
-    }
-
     private static String formatValue(Object value) {
         return value == null ? "" : String.valueOf(value);
     }

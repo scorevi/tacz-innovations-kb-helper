@@ -165,7 +165,7 @@ public class ServerConfigScreen extends Screen {
         Button reset = Button.builder(Component.literal("Reset Defaults"), button -> {
             try {
                 List<net.neoforged.neoforge.common.ModConfigSpec.ConfigValue<?>> values = new ArrayList<>();
-                for (ServerConfigCatalog.Category category : allCategories) {
+                for (ServerConfigCatalog.Category category : categories) {
                     for (ServerConfigCatalog.Entry entry : category.entries()) {
                         values.add(entry.value());
                     }

@@ -128,9 +128,21 @@ class AmmoCapacityResolverTest {
     }
 
     @Test
-    void combinedCapZeroDisablesBothBonuses() {
-        assertEquals(35, combined(35, gunExt(10), true, magExt(0.15), true, 0, 1.0));
-        assertEquals(35, combined(35, gunExt(10), true, magExt(0.15), true, -5, 1.0));
+    void combinedCapZeroDisablesOnlyGunBonusAndKeepsMagazineBonus() {
+        assertEquals(40, combined(35, gunExt(10), true, magExt(0.15), true, 0, 1.0));
+        assertEquals(40, combined(35, gunExt(10), true, magExt(0.15), true, -5, 1.0));
+        assertEquals(35, combined(35, gunExt(10), true, magExt(0.15), false, 0, 1.0));
+        assertEquals(35, combined(35, gunExt(10), false, magExt(0.15), false, 0, 1.0));
+    }
+
+    @Test
+    void combinedZeroCapStillCapsMagazineByPercentAndSaturatesSafely() {
+        assertEquals(70, combined(35, gunExt(10), true, magExt(2.0), true, 0, 1.0));
+        assertEquals(52, combined(35, gunExt(10), true, magExt(2.0), true, 0, 0.5));
+        MagazineCapacityExt huge = new MagazineCapacityExt(1, 10.0);
+        KitbashExt gun = KitbashExtParser.parse(1, Integer.MAX_VALUE, Integer.MAX_VALUE);
+        assertEquals(Integer.MAX_VALUE,
+                combined(Integer.MAX_VALUE - 1, gun, true, huge, true, 0, 10.0));
     }
 
     @Test

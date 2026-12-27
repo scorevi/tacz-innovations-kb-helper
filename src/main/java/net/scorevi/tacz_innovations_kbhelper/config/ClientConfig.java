@@ -7,8 +7,10 @@ import net.scorevi.tacz_innovations_kbhelper.core.HudConfigTomlUpdater;
 import net.scorevi.tacz_innovations_kbhelper.core.HudPalette;
 
 import java.nio.charset.StandardCharsets;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 
 public final class ClientConfig {
 
@@ -217,24 +219,28 @@ public final class ClientConfig {
     }
 
     public static void setHudReadabilityTweaks(boolean enabled) {
-        writeHudValue(ENABLE_HUD_READABILITY_TWEAKS_KEY, Boolean.toString(enabled));
-        syncSpecBoolean(ENABLE_HUD_READABILITY_TWEAKS, enabled);
+        if (writeHudValue(ENABLE_HUD_READABILITY_TWEAKS_KEY, Boolean.toString(enabled))) {
+            syncSpecBoolean(ENABLE_HUD_READABILITY_TWEAKS, enabled);
+        }
     }
 
     public static void setHudForceTextShadow(boolean enabled) {
-        writeHudValue(HUD_FORCE_TEXT_SHADOW_KEY, Boolean.toString(enabled));
-        syncSpecBoolean(HUD_FORCE_TEXT_SHADOW, enabled);
+        if (writeHudValue(HUD_FORCE_TEXT_SHADOW_KEY, Boolean.toString(enabled))) {
+            syncSpecBoolean(HUD_FORCE_TEXT_SHADOW, enabled);
+        }
     }
 
     public static void setHudDrawBackdrop(boolean enabled) {
-        writeHudValue(HUD_DRAW_BACKDROP_KEY, Boolean.toString(enabled));
-        syncSpecBoolean(HUD_DRAW_BACKDROP, enabled);
+        if (writeHudValue(HUD_DRAW_BACKDROP_KEY, Boolean.toString(enabled))) {
+            syncSpecBoolean(HUD_DRAW_BACKDROP, enabled);
+        }
     }
 
     public static void setHudBackdropColor(int argb) {
         String hex = String.format("#%08X", argb);
-        writeHudValue(HUD_BACKDROP_COLOR_KEY, "\"" + hex + "\"");
-        syncSpecString(HUD_BACKDROP_COLOR, hex);
+        if (writeHudValue(HUD_BACKDROP_COLOR_KEY, "\"" + hex + "\"")) {
+            syncSpecString(HUD_BACKDROP_COLOR, hex);
+        }
     }
 
     public static void setHudCurrentAmmoColor(int rgb) {
@@ -276,26 +282,43 @@ public final class ClientConfig {
 
     private static void setHudRgbColor(String key, ModConfigSpec.ConfigValue<String> specValue, int rgb) {
         String hex = String.format("#%06X", rgb & 0xFFFFFF);
-        writeHudValue(key, "\"" + hex + "\"");
-        syncSpecString(specValue, hex);
+        if (writeHudValue(key, "\"" + hex + "\"")) {
+            syncSpecString(specValue, hex);
+        }
     }
 
-    private static void writeHudValue(String key, String tomlLiteral) {
+    private static boolean writeHudValue(String key, String tomlLiteral) {
+        Path tempPath = null;
         try {
             Path path = FMLPaths.CONFIGDIR.get().resolve(CLIENT_CONFIG_FILE_NAME);
             String existing = Files.isRegularFile(path)
                     ? Files.readString(path, StandardCharsets.UTF_8)
                     : "";
             String updated = HudConfigTomlUpdater.setTopLevelValue(existing, key, tomlLiteral);
-            Files.writeString(path, updated, StandardCharsets.UTF_8);
+            // Write to a sibling temp file and move atomically so a crash mid-write cannot
+            // truncate the live client config into all-default values.
+            tempPath = path.resolveSibling(CLIENT_CONFIG_FILE_NAME + ".tmp");
+            Files.writeString(tempPath, updated, StandardCharsets.UTF_8);
+            try {
+                Files.move(tempPath, path, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            } catch (AtomicMoveNotSupportedException eAtomic) {
+                Files.move(tempPath, path, StandardCopyOption.REPLACE_EXISTING);
+            }
+            tempPath = null;
             HudClientConfigParser.Values parsed = HudClientConfigParser.parse(updated);
             if (parsed != null) {
                 liveValues = parsed;
             }
             lastObservedModifiedAtMs = Files.getLastModifiedTime(path).toMillis();
             lastCheckedAtMs = System.currentTimeMillis();
+            return true;
         } catch (Throwable ignored) {
             liveValues = null;
+            if (tempPath != null) {
+                try { Files.deleteIfExists(tempPath); } catch (Throwable ignoredDelete) {
+                }
+            }
+            return false;
         }
     }
 

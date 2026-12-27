@@ -49,6 +49,10 @@ public abstract class ModernKineticGunScriptAPIMixin {
             int effectiveMax = AttachmentDataUtils.getAmmoCountWithAttachment(stack, self.getGunIndex().getGunData());
             int currentAmmoCount = self.getAbstractGunItem().getCurrentAmmoCount(stack);
             if (currentAmmoCount >= effectiveMax) {
+                // Reload-safety policy: when current rounds are already at/over effective capacity
+                // (e.g. after removing a bonus/tier), keep the over-capacity count intact instead
+                // of letting vanilla clamp it down and return the excess. Return the full requested
+                // amount as "not inserted" so callers do not treat preserved rounds as overflow.
                 cir.setReturnValue(amount);
             }
         } catch (Throwable ignored) {

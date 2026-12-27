@@ -9,7 +9,7 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 @Mixin(targets = "com.tacz.guns.util.block.BlockRayTrace", remap = false)
 public abstract class BlockRayTraceMixin {
 
-    @ModifyVariable(method = "rayTraceBlocks", at = @At("HEAD"), argsOnly = true, index = 1)
+    @ModifyVariable(method = "rayTraceBlocks", at = @At("HEAD"), argsOnly = true, index = 1, require = 0, expect = 1)
     private static ClipContext taczInnovationsKbHelper$useVisualWallClip(ClipContext original) {
         try {
             if (original == null || original instanceof ProjectileWallVisualClipContext) {

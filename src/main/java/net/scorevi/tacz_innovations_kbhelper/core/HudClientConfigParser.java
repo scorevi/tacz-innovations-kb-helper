@@ -158,10 +158,18 @@ public final class HudClientConfigParser {
     }
 
     private static Boolean parseBoolean(String raw) {
-        if ("true".equalsIgnoreCase(raw)) {
+        String value = raw == null ? "" : raw.trim();
+        if (value.length() >= 2) {
+            char first = value.charAt(0);
+            char last = value.charAt(value.length() - 1);
+            if ((first == '"' && last == '"') || (first == '\'' && last == '\'')) {
+                value = value.substring(1, value.length() - 1).trim();
+            }
+        }
+        if ("true".equalsIgnoreCase(value)) {
             return Boolean.TRUE;
         }
-        if ("false".equalsIgnoreCase(raw)) {
+        if ("false".equalsIgnoreCase(value)) {
             return Boolean.FALSE;
         }
         return null;
