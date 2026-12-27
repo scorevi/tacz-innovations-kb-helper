@@ -29,44 +29,48 @@ public abstract class AttachmentDataUtilsMixin {
             expect = 1
     )
     private static int taczInnovationsKbHelper$applyAmmoCapacityBonus(int original, ItemStack stack, GunData gunData) {
-        if (stack == null || gunData == null) {
+        try {
+            if (stack == null || gunData == null) {
+                return original;
+            }
+            boolean gunBonusEnabled = Config.isAmmoCapacityBonusEnabled();
+            boolean magazineBonusEnabled = Config.isMagazineCapacityBonusEnabled();
+            double maxMagazinePercent = Config.getMaxMagazineCapacityBonusPercent();
+            if (!magazineBonusEnabled || !(maxMagazinePercent > 0.0) || !Double.isFinite(maxMagazinePercent)) {
+                magazineBonusEnabled = false;
+                maxMagazinePercent = 0.0;
+            }
+            int maxBonusCap = Config.getMaxAmmoCapacityBonus();
+            if (maxBonusCap <= 0) {
+                return original;
+            }
+            if (!gunBonusEnabled && !magazineBonusEnabled) {
+                return original;
+            }
+            IGun iGun = IGun.getIGunOrNull(stack);
+            if (iGun == null) {
+                return original;
+            }
+            boolean useInventoryAmmo = iGun.useInventoryAmmo(stack);
+            boolean isInfinite = gunData.getReloadData() != null && gunData.getReloadData().isInfinite();
+            boolean useDummyAmmo = iGun.useDummyAmmo(stack);
+            if (useInventoryAmmo || isInfinite || useDummyAmmo) {
+                return original;
+            }
+            KitbashExt gunExt = gunBonusEnabled ? KitbashExtNbtReader.read(stack, maxBonusCap) : KitbashExt.NONE;
+            MagazineCapacityExt magazineExt = MagazineCapacityExt.NONE;
+            boolean hasExtendedMagTable = gunData.getExtendedMagAmmoAmount() != null;
+            int magExtendLevel = hasExtendedMagTable ? AttachmentDataUtils.getMagExtendLevel(stack, gunData) : 0;
+            if (MagazineCapacityEligibility.isEligible(true, magazineBonusEnabled, maxMagazinePercent,
+                    true, useInventoryAmmo, isInfinite, useDummyAmmo, hasExtendedMagTable, magExtendLevel)) {
+                CompoundTag attachmentCustom = iGun.getAttachmentTag(stack, AttachmentType.EXTENDED_MAG);
+                magazineExt = MagazineCapacityExtNbtReader.read(attachmentCustom, maxMagazinePercent);
+            }
+            return AmmoCapacityResolver.resolveCombined(original, gunExt, gunBonusEnabled,
+                    magazineExt, magazineBonusEnabled, maxBonusCap, maxMagazinePercent);
+        } catch (Throwable t) {
             return original;
         }
-        boolean gunBonusEnabled = Config.isAmmoCapacityBonusEnabled();
-        boolean magazineBonusEnabled = Config.isMagazineCapacityBonusEnabled();
-        double maxMagazinePercent = Config.getMaxMagazineCapacityBonusPercent();
-        if (!magazineBonusEnabled || !(maxMagazinePercent > 0.0) || !Double.isFinite(maxMagazinePercent)) {
-            magazineBonusEnabled = false;
-            maxMagazinePercent = 0.0;
-        }
-        int maxBonusCap = Config.getMaxAmmoCapacityBonus();
-        if (maxBonusCap <= 0) {
-            return original;
-        }
-        if (!gunBonusEnabled && !magazineBonusEnabled) {
-            return original;
-        }
-        IGun iGun = IGun.getIGunOrNull(stack);
-        if (iGun == null) {
-            return original;
-        }
-        boolean useInventoryAmmo = iGun.useInventoryAmmo(stack);
-        boolean isInfinite = gunData.getReloadData() != null && gunData.getReloadData().isInfinite();
-        boolean useDummyAmmo = iGun.useDummyAmmo(stack);
-        if (useInventoryAmmo || isInfinite || useDummyAmmo) {
-            return original;
-        }
-        KitbashExt gunExt = gunBonusEnabled ? KitbashExtNbtReader.read(stack, maxBonusCap) : KitbashExt.NONE;
-        MagazineCapacityExt magazineExt = MagazineCapacityExt.NONE;
-        boolean hasExtendedMagTable = gunData.getExtendedMagAmmoAmount() != null;
-        int magExtendLevel = hasExtendedMagTable ? AttachmentDataUtils.getMagExtendLevel(stack, gunData) : 0;
-        if (MagazineCapacityEligibility.isEligible(true, magazineBonusEnabled, maxMagazinePercent,
-                true, useInventoryAmmo, isInfinite, useDummyAmmo, hasExtendedMagTable, magExtendLevel)) {
-            CompoundTag attachmentCustom = iGun.getAttachmentTag(stack, AttachmentType.EXTENDED_MAG);
-            magazineExt = MagazineCapacityExtNbtReader.read(attachmentCustom, maxMagazinePercent);
-        }
-        return AmmoCapacityResolver.resolveCombined(original, gunExt, gunBonusEnabled,
-                magazineExt, magazineBonusEnabled, maxBonusCap, maxMagazinePercent);
     }
 
     @ModifyReturnValue(

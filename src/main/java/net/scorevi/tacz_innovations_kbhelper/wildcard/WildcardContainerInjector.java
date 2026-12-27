@@ -1,10 +1,17 @@
 package net.scorevi.tacz_innovations_kbhelper.wildcard;
 
+import com.google.gson.JsonElement;
+import com.google.gson.JsonParser;
+import com.mojang.serialization.DataResult;
+import com.mojang.serialization.JsonOps;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.neoforged.neoforge.server.ServerLifecycleHooks;
 import net.minecraft.world.Container;
 import net.minecraft.world.Containers;
 import net.minecraft.world.item.ItemStack;
@@ -23,6 +30,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.WeakHashMap;
 import java.util.concurrent.ConcurrentHashMap;
@@ -38,10 +46,28 @@ public final class WildcardContainerInjector {
     private static long lastErrorLog = 0L;
     private static final Map<LootTable, ResourceLocation> TABLE_IDS = Collections.synchronizedMap(new WeakHashMap<>());
     private static final Set<String> TOUCHED_TABLES = ConcurrentHashMap.newKeySet();
+    private static final Set<String> STATIC_COVERED_TABLES = ConcurrentHashMap.newKeySet();
     private static final AtomicLong CONTAINER_FILLS = new AtomicLong();
     private static final AtomicLong INJECTIONS = new AtomicLong();
+    private static volatile String runtimeAddonTableJson = null;
+    private static volatile LootTable runtimeAddonTable = null;
+    private static volatile String runtimeAddonTableError = null;
+    private static final java.util.concurrent.atomic.AtomicBoolean wildcardRebuildRequested =
+            new java.util.concurrent.atomic.AtomicBoolean(false);
 
     private WildcardContainerInjector() {
+    }
+
+    public static void requestWildcardRebuild() {
+        wildcardRebuildRequested.set(true);
+    }
+
+    public static boolean consumeWildcardRebuildRequest() {
+        try {
+            return wildcardRebuildRequested.getAndSet(false);
+        } catch (Throwable t) {
+            return false;
+        }
     }
 
     public static void rememberLootTableKey(LootTable table, ResourceKey<LootTable> key) {
@@ -79,6 +105,101 @@ public final class WildcardContainerInjector {
         }
     }
 
+    public static void setCoveredTables(java.util.Collection<String> tableIds) {
+        STATIC_COVERED_TABLES.clear();
+        if (tableIds == null) return;
+        for (String id : tableIds) {
+            if (id != null && !id.isEmpty()) STATIC_COVERED_TABLES.add(id);
+        }
+    }
+
+    // KubeJS pushes the freshly generated addon_guns loot table JSON here after a runtime refresh.
+    // The override is consumed live by both the static global loot modifier (via the
+    // ReloadableServerRegistries Holder mixin) and the dynamic container injector, so a stale
+    // on-disk datapack no longer needs a /reload or a relaunch.
+    public static void setRuntimeAddonTableJson(String json) {
+        try {
+            runtimeAddonTableJson = (json == null || json.isEmpty()) ? null : json;
+            runtimeAddonTable = null;
+            runtimeAddonTableError = null;
+            if (runtimeAddonTableJson != null) {
+                startPrewarmThread();
+            }
+        } catch (Throwable t) {
+            runtimeAddonTableJson = null;
+            runtimeAddonTable = null;
+        }
+    }
+
+    private static void startPrewarmThread() {
+        try {
+            Thread thread = new Thread(WildcardContainerInjector::getRuntimeAddonTable,
+                    "tacz-kbhelper-loot-prewarm");
+            thread.setDaemon(true);
+            thread.start();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    public static void clearRuntimeAddonTable() {
+        setRuntimeAddonTableJson(null);
+    }
+
+    public static boolean hasRuntimeAddonTable() {
+        return runtimeAddonTableJson != null;
+    }
+
+    public static LootTable getRuntimeOverrideFor(ResourceKey<LootTable> key) {
+        if (key == null || !ADDON_TABLE_ID.equals(key.location())) return null;
+        return getRuntimeAddonTable();
+    }
+
+    public static LootTable getRuntimeAddonTable() {
+        if (runtimeAddonTableJson == null) return null;
+        LootTable cached = runtimeAddonTable;
+        if (cached != null) return cached;
+        MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+        if (server == null) return null;
+        try {
+            synchronized (WildcardContainerInjector.class) {
+                if (runtimeAddonTable != null) return runtimeAddonTable;
+                String json = runtimeAddonTableJson;
+                if (json == null) return null;
+                JsonElement element = JsonParser.parseString(json);
+                RegistryOps<JsonElement> ops = RegistryOps.create(JsonOps.INSTANCE, server.registryAccess());
+                DataResult<LootTable> result = LootTable.DIRECT_CODEC.parse(ops, element);
+                Optional<LootTable> parsed = result.result();
+                if (parsed.isPresent()) {
+                    if (runtimeAddonTableJson != json) {
+                        return null;
+                    }
+                    LootTable table = parsed.get();
+                    try {
+                        table.setLootTableId(ADDON_TABLE_ID);
+                    } catch (Throwable ignored) {
+                    }
+                    runtimeAddonTable = table;
+                    runtimeAddonTableError = null;
+                    LOGGER.info("[tacz_wildcard] Runtime addon_guns loot table override active ({} chars).", json.length());
+                    return table;
+                }
+                String error = result.error().map(Object::toString).orElse("unknown decode error");
+                if (!error.equals(runtimeAddonTableError)) {
+                    runtimeAddonTableError = error;
+                    LOGGER.warn("[tacz_wildcard] Could not parse runtime addon_guns loot table ({}); using the loaded table instead.", error);
+                }
+                return null;
+            }
+        } catch (Throwable t) {
+            String error = t.toString();
+            if (!error.equals(runtimeAddonTableError)) {
+                runtimeAddonTableError = error;
+                LOGGER.warn("[tacz_wildcard] Runtime addon_guns loot table override failed ({}); using the loaded table instead.", error);
+            }
+            return null;
+        }
+    }
+
     public static void inject(LootTable sourceTable, Container container, LootParams params) {
         try {
             if (container == null || params == null) return;
@@ -86,9 +207,14 @@ public final class WildcardContainerInjector {
             if (!isContainerBlockEntity(blockEntity)) return;
 
             CONTAINER_FILLS.incrementAndGet();
+            ResourceLocation tableId = null;
             try {
-                ResourceLocation tableId = sourceTable != null ? TABLE_IDS.get(sourceTable) : null;
-                if (tableId != null) TOUCHED_TABLES.add(tableId.toString());
+                tableId = sourceTable != null ? TABLE_IDS.get(sourceTable) : null;
+                if (tableId != null) {
+                    String idText = tableId.toString();
+                    TOUCHED_TABLES.add(idText);
+                    if (STATIC_COVERED_TABLES.contains(idText)) return;
+                }
             } catch (Throwable ignored) {
             }
 
@@ -98,7 +224,8 @@ public final class WildcardContainerInjector {
 
             ServerLevel level = params.getLevel();
             if (level == null) return;
-            LootTable table = level.getServer().reloadableRegistries().getLootTable(ADDON_TABLE_KEY);
+            LootTable table = getRuntimeAddonTable();
+            if (table == null) table = level.getServer().reloadableRegistries().getLootTable(ADDON_TABLE_KEY);
             if (table == null) return;
 
             List<ItemStack> generated = table.getRandomItems(params, level.getRandom().nextLong());

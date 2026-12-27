@@ -10,11 +10,16 @@
                    "LivingEntityDrawGunMixin",
                    "ModernKineticGunItemMixin",
                    "LootTableWildcardMixin",
-                   "LootTableIdHolderMixin"
+                   "LootTableIdHolderMixin",
+                   "LootTableArgumentMixin",
+                   "ClipContextAccessor",
+                   "BlockRayTraceMixin",
+                   "ProjectileUtilMixin"
                ],
     "client":  [
                    "client.GunPropertyDiagramsMixin",
-                   "client.GunItemRendererWrapperMixin"
+                   "client.GunItemRendererWrapperMixin",
+                   "client.HudOverlayMixin"
                ],
     "injectors":  {
                       "defaultRequire":  1
