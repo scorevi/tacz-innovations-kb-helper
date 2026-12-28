@@ -30,7 +30,7 @@ The companion can run without the KubeJS script addon: companion-only client HUD
 
 **For the full TaCZ Innovations addon:**
 - KubeJS `2101.7.x`
-- **TaCZ Innovations script addon** â€” install matching versions of both the companion and the addon. The script addon requires this companion and disables itself if the companion is missing or outdated. Supported platform is Minecraft 1.21.1 NeoForge + TaCZ 1.2.x LTS; no backports are planned.
+- **TaCZ Innovations script addon** - install matching versions of both the companion and the addon. The script addon requires this companion and disables itself if the companion is missing or outdated. Supported platform is Minecraft 1.21.1 NeoForge + TaCZ 1.2.x LTS; no backports are planned.
 
 ## Installation
 
@@ -67,7 +67,7 @@ To use the companion **standalone**, install only this companion jar in `mods/`;
 ### Upgrading from a TaCZ Innovations v1.0.0 install
 
 - Delete the old `[TaCZ Innovations]/` folder entirely before copying the new one; old v1 scripts (`tacz_kitbash_fusion.js`, `tacz_wildcard_loot.js`, old enchantment-repair compat scripts) must not remain.
-- v1 did not use this companion mod â€” install the matching companion before rejoining. Existing enchanted/AMR items are protected by the companion's save/sync fixes.
+- v1 did not use this companion mod. Install the matching companion before rejoining. Existing enchanted/AMR items are protected by the companion's save/sync fixes.
 - Custom config values from old scripts are not migrated automatically; copy them into the new config blocks.
 - Existing items and worlds migrate automatically with no reset; new companion bonuses roll on the next fusion.
 
