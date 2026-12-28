@@ -4,6 +4,7 @@ public final class HudClientConfigParser {
 
     public static final class Values {
         private final Boolean enableReadabilityTweaks;
+        private final Boolean rebaseRefitDiagramDeltas;
         private final Boolean forceTextShadow;
         private final Boolean drawBackdrop;
         private final String backdropColor;
@@ -20,13 +21,14 @@ public final class HudClientConfigParser {
         private final String gltPfAttachmentBorderColor;
         private final Integer gltSlotBorderThickness;
 
-        Values(Boolean enableReadabilityTweaks, Boolean forceTextShadow, Boolean drawBackdrop,
+        Values(Boolean enableReadabilityTweaks, Boolean rebaseRefitDiagramDeltas, Boolean forceTextShadow, Boolean drawBackdrop,
                String backdropColor, String currentAmmoColor, String lowAmmoColor,
                String inventoryAmmoColor, String dummyAmmoColor, String reserveAmmoColor,
                String separatorColor, Boolean gltSlotBorderEnabled, String gltUfGunBorderColor,
                String gltPfGunBorderColor, String gltUfAttachmentBorderColor,
                String gltPfAttachmentBorderColor, Integer gltSlotBorderThickness) {
             this.enableReadabilityTweaks = enableReadabilityTweaks;
+            this.rebaseRefitDiagramDeltas = rebaseRefitDiagramDeltas;
             this.forceTextShadow = forceTextShadow;
             this.drawBackdrop = drawBackdrop;
             this.backdropColor = backdropColor;
@@ -50,6 +52,7 @@ public final class HudClientConfigParser {
             }
             return new Values(
                     pick(enableReadabilityTweaks, fallback.enableReadabilityTweaks),
+                    pick(rebaseRefitDiagramDeltas, fallback.rebaseRefitDiagramDeltas),
                     pick(forceTextShadow, fallback.forceTextShadow),
                     pick(drawBackdrop, fallback.drawBackdrop),
                     pickColor(backdropColor, fallback.backdropColor),
@@ -99,6 +102,10 @@ public final class HudClientConfigParser {
 
         public Boolean enableReadabilityTweaks() {
             return enableReadabilityTweaks;
+        }
+
+        public Boolean rebaseRefitDiagramDeltas() {
+            return rebaseRefitDiagramDeltas;
         }
 
         public Boolean forceTextShadow() {
@@ -170,6 +177,7 @@ public final class HudClientConfigParser {
             return null;
         }
         Boolean enableReadabilityTweaks = null;
+        Boolean rebaseRefitDiagramDeltas = null;
         Boolean forceTextShadow = null;
         Boolean drawBackdrop = null;
         String backdropColor = null;
@@ -207,6 +215,7 @@ public final class HudClientConfigParser {
             String value = line.substring(eq + 1).trim();
             switch (key) {
                 case "enableReadabilityTweaks" -> enableReadabilityTweaks = parseBoolean(value);
+                case "rebaseRefitDiagramDeltas" -> rebaseRefitDiagramDeltas = parseBoolean(value);
                 case "forceTextShadow" -> forceTextShadow = parseBoolean(value);
                 case "drawBackdrop" -> drawBackdrop = parseBoolean(value);
                 case "backdropColor" -> backdropColor = parseString(value);
@@ -226,7 +235,7 @@ public final class HudClientConfigParser {
                 }
             }
         }
-        return new Values(enableReadabilityTweaks, forceTextShadow, drawBackdrop,
+        return new Values(enableReadabilityTweaks, rebaseRefitDiagramDeltas, forceTextShadow, drawBackdrop,
                 backdropColor, currentAmmoColor, lowAmmoColor, inventoryAmmoColor,
                 dummyAmmoColor, reserveAmmoColor, separatorColor, gltSlotBorderEnabled,
                 gltUfGunBorderColor, gltPfGunBorderColor, gltUfAttachmentBorderColor,

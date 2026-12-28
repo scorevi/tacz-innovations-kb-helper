@@ -12,6 +12,8 @@ import com.tacz.guns.resource.pojo.data.gun.GunData;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.world.item.ItemStack;
+import net.scorevi.tacz_innovations_kbhelper.client.DiagramRebaseFrame;
+import net.scorevi.tacz_innovations_kbhelper.config.ClientConfig;
 import net.scorevi.tacz_innovations_kbhelper.core.AddonPresence;
 import net.scorevi.tacz_innovations_kbhelper.core.DiagramRebase;
 import net.scorevi.tacz_innovations_kbhelper.core.ImmutableStatKind;
@@ -28,20 +30,6 @@ import java.util.Objects;
 
 @Mixin(value = GunPropertyDiagrams.class, remap = false)
 public abstract class GunPropertyDiagramsMixin {
-
-    private static final class RebaseFrame {
-        private final ItemStack stack;
-        private final GunData gunData;
-        private final AttachmentCacheProperty cleanCache;
-
-        private RebaseFrame(ItemStack stack, GunData gunData, AttachmentCacheProperty cleanCache) {
-            this.stack = stack;
-            this.gunData = gunData;
-            this.cleanCache = cleanCache;
-        }
-    }
-
-    private static RebaseFrame taczInnovationsKbHelper$diagramFrame;
 
     @ModifyExpressionValue(
             method = "lambda$draw$3(Lcom/tacz/guns/api/item/IGun;Lnet/minecraft/world/item/ItemStack;IILnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/client/gui/Font;Lcom/tacz/guns/resource/modifier/AttachmentCacheProperty;Lcom/tacz/guns/resource/index/CommonGunIndex;)V",
@@ -62,13 +50,13 @@ public abstract class GunPropertyDiagramsMixin {
     @Inject(method = "draw", at = @At("HEAD"), remap = false, require = 0, expect = 1)
     private static void taczInnovationsKbHelper$resetRebaseFrame(
             GuiGraphics graphics, Font font, int x, int y, CallbackInfo ci) {
-        taczInnovationsKbHelper$diagramFrame = null;
+        DiagramRebaseFrame.reset();
     }
 
     @Inject(method = "draw", at = @At("RETURN"), remap = false, require = 0, expect = 1)
     private static void taczInnovationsKbHelper$clearRebaseFrame(
             GuiGraphics graphics, Font font, int x, int y, CallbackInfo ci) {
-        taczInnovationsKbHelper$diagramFrame = null;
+        DiagramRebaseFrame.reset();
     }
 
     @WrapOperation(
@@ -91,12 +79,13 @@ public abstract class GunPropertyDiagramsMixin {
         List<IAttachmentModifier.DiagramsData> liveRows = original.call(modifier, gunItem, gunData, cacheProperty);
         try {
             if (!AddonPresence.isActive()
+                    || !ClientConfig.isRebaseRefitDiagramDeltasEnabled()
                     || liveRows == null
                     || liveRows.isEmpty()
                     || !KitbashTagReader.hasKitbashContext(gunItem)) {
                 return liveRows;
             }
-            AttachmentCacheProperty cleanCache = taczInnovationsKbHelper$cleanCache(gunItem, gunData);
+            AttachmentCacheProperty cleanCache = DiagramRebaseFrame.cleanCache(gunItem, gunData);
             List<IAttachmentModifier.DiagramsData> cleanRows =
                     modifier.getPropertyDiagramsData(gunItem, gunData, cleanCache);
             if (cleanRows == null || cleanRows.size() != liveRows.size()) {
@@ -134,17 +123,6 @@ public abstract class GunPropertyDiagramsMixin {
         } catch (Throwable t) {
             return liveRows;
         }
-    }
-
-    private static AttachmentCacheProperty taczInnovationsKbHelper$cleanCache(ItemStack gunItem, GunData gunData) {
-        RebaseFrame frame = taczInnovationsKbHelper$diagramFrame;
-        if (frame != null && frame.stack == gunItem && frame.gunData == gunData) {
-            return frame.cleanCache;
-        }
-        AttachmentCacheProperty clean = new AttachmentCacheProperty();
-        clean.eval(gunItem, gunData);
-        taczInnovationsKbHelper$diagramFrame = new RebaseFrame(gunItem, gunData, clean);
-        return clean;
     }
 
     @SuppressWarnings("rawtypes")

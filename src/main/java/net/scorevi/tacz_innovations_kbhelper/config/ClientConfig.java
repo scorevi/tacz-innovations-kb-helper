@@ -19,6 +19,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 public final class ClientConfig {
 
     public static final String ENABLE_HUD_READABILITY_TWEAKS_KEY = "enableReadabilityTweaks";
+    public static final String REBASE_REFIT_DIAGRAM_DELTAS_KEY = "rebaseRefitDiagramDeltas";
     public static final String HUD_FORCE_TEXT_SHADOW_KEY = "forceTextShadow";
     public static final String HUD_DRAW_BACKDROP_KEY = "drawBackdrop";
     public static final String HUD_BACKDROP_COLOR_KEY = "backdropColor";
@@ -36,6 +37,7 @@ public final class ClientConfig {
     public static final String GLT_SLOT_BORDER_THICKNESS_KEY = "gltSlotBorderThickness";
 
     public static final ModConfigSpec.BooleanValue ENABLE_HUD_READABILITY_TWEAKS;
+    public static final ModConfigSpec.BooleanValue REBASE_REFIT_DIAGRAM_DELTAS;
     public static final ModConfigSpec.BooleanValue HUD_FORCE_TEXT_SHADOW;
     public static final ModConfigSpec.BooleanValue HUD_DRAW_BACKDROP;
     public static final ModConfigSpec.ConfigValue<String> HUD_BACKDROP_COLOR;
@@ -75,6 +77,11 @@ public final class ClientConfig {
                 .comment("Client-only visual change; does not alter game data or TaCZ config. Default is false.")
                 .comment(LIVE_RELOAD_NOTE)
                 .define(ENABLE_HUD_READABILITY_TWEAKS_KEY, false);
+        REBASE_REFIT_DIAGRAM_DELTAS = builder
+                .comment("Refit diagram: shows the gun total without Kitbash bonuses as the base bar, and shows only the Kitbash fusion/tier change as the delta.")
+                .comment("Client-only display change; does not alter gun stats or game data. Default is true.")
+                .comment(LIVE_RELOAD_NOTE)
+                .define(REBASE_REFIT_DIAGRAM_DELTAS_KEY, true);
         HUD_FORCE_TEXT_SHADOW = builder
                 .comment("HUD tweak: forces a drop shadow behind the current-ammo and reserve-ammo numbers.")
                 .comment("TaCZ draws these numbers without a shadow, which makes them hard to read on bright backgrounds.")
@@ -200,6 +207,21 @@ public final class ClientConfig {
             return false;
         }
         return ENABLE_HUD_READABILITY_TWEAKS.get();
+    }
+
+    public static boolean isRebaseRefitDiagramDeltasEnabled() {
+        refreshLiveValuesIfNeeded();
+        HudClientConfigParser.Values live = liveValues;
+        if (live != null) {
+            Boolean value = live.rebaseRefitDiagramDeltas();
+            if (value != null) {
+                return value;
+            }
+        }
+        if (SPEC == null || !SPEC.isLoaded()) {
+            return true;
+        }
+        return REBASE_REFIT_DIAGRAM_DELTAS.get();
     }
 
     public static boolean isHudForceTextShadowEnabled() {
@@ -338,6 +360,12 @@ public final class ClientConfig {
         }
     }
 
+    public static void setRebaseRefitDiagramDeltas(boolean enabled) {
+        if (writeHudValue(REBASE_REFIT_DIAGRAM_DELTAS_KEY, Boolean.toString(enabled))) {
+            syncSpecBoolean(REBASE_REFIT_DIAGRAM_DELTAS, enabled);
+        }
+    }
+
     public static void setHudForceTextShadow(boolean enabled) {
         if (writeHudValue(HUD_FORCE_TEXT_SHADOW_KEY, Boolean.toString(enabled))) {
             syncSpecBoolean(HUD_FORCE_TEXT_SHADOW, enabled);
@@ -412,6 +440,7 @@ public final class ClientConfig {
 
     public static void resetHudDefaults() {
         setHudReadabilityTweaks(false);
+        setRebaseRefitDiagramDeltas(true);
         setHudForceTextShadow(true);
         setHudDrawBackdrop(true);
         setHudBackdropColor(HudPalette.DEFAULT_BACKDROP_COLOR);
@@ -515,6 +544,7 @@ public final class ClientConfig {
     private static String buildConfigSnapshot() {
         StringBuilder toml = new StringBuilder();
         appendConfigValue(toml, ENABLE_HUD_READABILITY_TWEAKS_KEY, Boolean.toString(isHudReadabilityTweaksEnabled()));
+        appendConfigValue(toml, REBASE_REFIT_DIAGRAM_DELTAS_KEY, Boolean.toString(isRebaseRefitDiagramDeltasEnabled()));
         appendConfigValue(toml, HUD_FORCE_TEXT_SHADOW_KEY, Boolean.toString(isHudForceTextShadowEnabled()));
         appendConfigValue(toml, HUD_DRAW_BACKDROP_KEY, Boolean.toString(isHudBackdropEnabled()));
         appendConfigValue(toml, HUD_BACKDROP_COLOR_KEY, quoteHex(getHudBackdropColor()));

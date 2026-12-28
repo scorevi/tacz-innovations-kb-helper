@@ -248,6 +248,24 @@ class HudClientConfigParserTest {
     }
 
     @Test
+    void parsesAndMergesRebaseRefitDiagramDeltas() {
+        HudClientConfigParser.Values previous = HudClientConfigParser.parse("""
+                rebaseRefitDiagramDeltas = false
+                """);
+        HudClientConfigParser.Values partial = HudClientConfigParser.parse("""
+                forceTextShadow = true
+                """);
+        assertNotNull(previous);
+        assertNotNull(partial);
+        assertEquals(Boolean.FALSE, previous.rebaseRefitDiagramDeltas());
+        assertEquals(Boolean.FALSE, partial.mergeWith(previous).rebaseRefitDiagramDeltas());
+        HudClientConfigParser.Values updated = HudClientConfigParser.parse("rebaseRefitDiagramDeltas = true");
+        assertNotNull(updated);
+        assertEquals(Boolean.TRUE, updated.rebaseRefitDiagramDeltas());
+        assertEquals(Boolean.TRUE, updated.mergeWith(previous).rebaseRefitDiagramDeltas());
+    }
+
+    @Test
     void mergeWithNullFallbackReturnsCurrentValues() {
         HudClientConfigParser.Values values = HudClientConfigParser.parse("""
                 gltSlotBorderThickness = 4

@@ -53,7 +53,7 @@ public class KbConfigHomeScreen extends Screen {
         String titleText = this.title.getString();
         graphics.drawString(this.font, titleText,
                 panelLeft + (panelWidth - this.font.width(titleText)) / 2, panelTop + 14, 0xFFFFFF);
-        drawDescription(graphics, "Text shadow, backdrop, and HUD colors.", panelTop + 72);
+        drawDescription(graphics, "Text shadow, backdrop, HUD colors, and refit diagrams.", panelTop + 72);
         drawDescription(graphics, scriptAddonPresent
                 ? "Fuse caps, pre-baked stats, and loot tiers."
                 : "Companion settings (KubeJS script addon not detected).", panelTop + 116);

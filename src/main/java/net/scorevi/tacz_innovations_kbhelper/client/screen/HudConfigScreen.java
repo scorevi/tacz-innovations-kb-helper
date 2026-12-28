@@ -94,6 +94,8 @@ public class HudConfigScreen extends Screen {
                 ClientConfig::isHudReadabilityTweaksEnabled, ClientConfig::setHudReadabilityTweaks);
         addToggleRow(1, "Force Text Shadow",
                 ClientConfig::isHudForceTextShadowEnabled, ClientConfig::setHudForceTextShadow);
+        addToggleRow(2, "Rebase Diagram Deltas",
+                ClientConfig::isRebaseRefitDiagramDeltasEnabled, ClientConfig::setRebaseRefitDiagramDeltas);
     }
 
     private void buildBackdropOptions() {
@@ -216,7 +218,7 @@ public class HudConfigScreen extends Screen {
         int previewWidth = mainRight - 18 - previewLeft;
         int previewY = panelTop + CONTENT_TOP + MAX_ROWS * ROW_HEIGHT + 6;
         if (category == Category.GENERAL) {
-            graphics.drawString(this.font, "Master switch: HUD tweaks only apply while enabled.",
+            graphics.drawString(this.font, "Client-side display options; HUD tweaks apply while enabled.",
                     previewLeft, previewY + 6, 0xA8A8A8);
         } else if (category == Category.SLOT_BORDERS) {
             drawSlotBorderPreview(graphics, previewLeft, previewY + 2);
