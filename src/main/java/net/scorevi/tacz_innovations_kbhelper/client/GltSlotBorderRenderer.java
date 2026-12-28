@@ -2,6 +2,7 @@ package net.scorevi.tacz_innovations_kbhelper.client;
 
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
@@ -77,9 +78,9 @@ public final class GltSlotBorderRenderer {
         int top = itemY;
         int right = itemX + 16;
         int bottom = itemY + 16;
-        graphics.fill(left, top, right, top + 1, color);
-        graphics.fill(left, bottom - 1, right, bottom, color);
-        graphics.fill(left, top + 1, left + 1, bottom - 1, color);
-        graphics.fill(right - 1, top + 1, right, bottom - 1, color);
+        graphics.fill(RenderType.guiOverlay(), left, top, right, top + 1, color);
+        graphics.fill(RenderType.guiOverlay(), left, bottom - 1, right, bottom, color);
+        graphics.fill(RenderType.guiOverlay(), left, top + 1, left + 1, bottom - 1, color);
+        graphics.fill(RenderType.guiOverlay(), right - 1, top + 1, right, bottom - 1, color);
     }
 }
