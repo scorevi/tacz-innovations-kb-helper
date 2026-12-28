@@ -76,4 +76,48 @@ class HudConfigTomlUpdaterTest {
         assertTrue(updated.startsWith("# currentAmmoColor = \"#000000\""));
         assertTrue(updated.contains("currentAmmoColor = \"#ABCDEF\""));
     }
+
+    @Test
+    void recognizesSectionHeadersWithTrailingComments() {
+        String input = """
+                enableReadabilityTweaks = false
+                [hud] # section note
+                enableReadabilityTweaks = true
+                """;
+        String updated = HudConfigTomlUpdater.setTopLevelValue(input, "enableReadabilityTweaks", "true");
+        assertEquals("""
+                enableReadabilityTweaks = true
+                [hud] # section note
+                enableReadabilityTweaks = true
+                """, updated);
+    }
+
+    @Test
+    void updatesLastDuplicateTopLevelKeyToMatchParser() {
+        String input = """
+                enableReadabilityTweaks = false
+                enableReadabilityTweaks = true
+                """;
+        String updated = HudConfigTomlUpdater.setTopLevelValue(input, "enableReadabilityTweaks", "false");
+        assertEquals("""
+                enableReadabilityTweaks = false
+                enableReadabilityTweaks = false
+                """, updated);
+    }
+
+    @Test
+    void ignoresCommentedKeyLinesAndKeysInsideSections() {
+        String input = """
+                # gltSlotBorderEnabled = true
+                [other]
+                gltSlotBorderEnabled = true
+                """;
+        String updated = HudConfigTomlUpdater.setTopLevelValue(input, "gltSlotBorderEnabled", "true");
+        assertEquals("""
+                # gltSlotBorderEnabled = true
+                gltSlotBorderEnabled = true
+                [other]
+                gltSlotBorderEnabled = true
+                """, updated);
+    }
 }

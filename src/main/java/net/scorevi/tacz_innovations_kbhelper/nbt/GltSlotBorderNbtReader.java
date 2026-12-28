@@ -1,19 +1,29 @@
 package net.scorevi.tacz_innovations_kbhelper.nbt;
 
+import com.mojang.logging.LogUtils;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NumericTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
+import net.scorevi.tacz_innovations_kbhelper.core.GltSlotBorderClassifier;
 import net.scorevi.tacz_innovations_kbhelper.core.GltSlotBorderTier;
+import org.slf4j.Logger;
+
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Read-only reader that maps a tiered loot item (UF/PF gun or AUF/APF attachment) to its border tier.
  *
- * <p>Uses a copied custom-data tag and never mutates the stack. All tag shapes are validated before
- * they are trusted so malformed custom data silently falls back to {@link GltSlotBorderTier#NONE}.</p>
+ * <p>Reads the custom-data tag through its read-only view and never mutates the stack or tag. All
+ * tag shapes and the tier schema version are validated before they are trusted so malformed or
+ * unknown-version custom data falls back to {@link GltSlotBorderTier#NONE}.</p>
  */
 public final class GltSlotBorderNbtReader {
+
+    private static final Logger LOGGER = LogUtils.getLogger();
+    private static final AtomicBoolean READ_FAILURE_WARNED = new AtomicBoolean();
 
     private static final String KITBASH_KEY = "Kitbash";
     private static final String UF_KEY = "UF";
@@ -25,6 +35,7 @@ public final class GltSlotBorderNbtReader {
     private GltSlotBorderNbtReader() {
     }
 
+    @SuppressWarnings("deprecation")
     public static GltSlotBorderTier read(ItemStack stack) {
         try {
             if (stack == null || stack.isEmpty()) {
@@ -37,9 +48,10 @@ public final class GltSlotBorderNbtReader {
             if (!customData.contains(UF_KEY) && !customData.contains(PF_KEY) && !customData.contains(KITBASH_KEY)) {
                 return GltSlotBorderTier.NONE;
             }
-            CompoundTag root = customData.copyTag();
+            CompoundTag root = customData.getUnsafe();
             return resolveRoot(root);
-        } catch (Throwable ignored) {
+        } catch (Throwable error) {
+            warnReadFailureOnce(error);
         }
         return GltSlotBorderTier.NONE;
     }
@@ -49,36 +61,39 @@ public final class GltSlotBorderNbtReader {
             if (root == null || root.isEmpty()) {
                 return GltSlotBorderTier.NONE;
             }
-            if (hasVersionedTier(root, PF_KEY)) {
-                return GltSlotBorderTier.PF_GUN;
-            }
-            if (hasVersionedTier(root, UF_KEY)) {
-                return GltSlotBorderTier.UF_GUN;
-            }
             Tag kitbashTag = root.get(KITBASH_KEY);
-            if (kitbashTag instanceof CompoundTag kitbash) {
-                if (hasVersionedTier(kitbash, ATTACHMENT_PF_KEY)) {
-                    return GltSlotBorderTier.PF_ATTACHMENT;
-                }
-                if (hasVersionedTier(kitbash, ATTACHMENT_UF_KEY)) {
-                    return GltSlotBorderTier.UF_ATTACHMENT;
-                }
-            }
-        } catch (Throwable ignored) {
+            CompoundTag kitbash = kitbashTag instanceof CompoundTag compound ? compound : null;
+            return GltSlotBorderClassifier.classify(
+                    hasSupportedTier(root, PF_KEY),
+                    hasSupportedTier(root, UF_KEY),
+                    kitbash != null && hasSupportedTier(kitbash, ATTACHMENT_PF_KEY),
+                    kitbash != null && hasSupportedTier(kitbash, ATTACHMENT_UF_KEY));
+        } catch (Throwable error) {
+            warnReadFailureOnce(error);
         }
         return GltSlotBorderTier.NONE;
     }
 
-    private static boolean hasVersionedTier(CompoundTag parent, String tierKey) {
+    private static boolean hasSupportedTier(CompoundTag parent, String tierKey) {
         Tag tierTag = parent.get(tierKey);
         if (!(tierTag instanceof CompoundTag tierCompound)) {
             return false;
         }
         Tag versionTag = tierCompound.get(VERSION_KEY);
-        if (versionTag == null) {
+        if (!(versionTag instanceof NumericTag numericTag)) {
             return false;
         }
         byte id = versionTag.getId();
-        return id == Tag.TAG_BYTE || id == Tag.TAG_SHORT || id == Tag.TAG_INT || id == Tag.TAG_LONG;
+        boolean integerTagType = id == Tag.TAG_BYTE
+                || id == Tag.TAG_SHORT
+                || id == Tag.TAG_INT
+                || id == Tag.TAG_LONG;
+        return GltSlotBorderClassifier.isSupportedVersionTag(integerTagType, numericTag.getAsLong());
+    }
+
+    private static void warnReadFailureOnce(Throwable error) {
+        if (READ_FAILURE_WARNED.compareAndSet(false, true)) {
+            LOGGER.warn("KB Helper slot border tier reader failed; affected slots may not show borders.", error);
+        }
     }
 }

@@ -1,16 +1,20 @@
 package net.scorevi.tacz_innovations_kbhelper.config;
 
+import com.mojang.logging.LogUtils;
 import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforge.common.ModConfigSpec;
+import net.scorevi.tacz_innovations_kbhelper.core.GltSlotBorderStyle;
 import net.scorevi.tacz_innovations_kbhelper.core.HudClientConfigParser;
 import net.scorevi.tacz_innovations_kbhelper.core.HudConfigTomlUpdater;
 import net.scorevi.tacz_innovations_kbhelper.core.HudPalette;
+import org.slf4j.Logger;
 
 import java.nio.charset.StandardCharsets;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 public final class ClientConfig {
 
@@ -29,6 +33,7 @@ public final class ClientConfig {
     public static final String GLT_PF_GUN_BORDER_COLOR_KEY = "gltPfGunBorderColor";
     public static final String GLT_UF_ATTACHMENT_BORDER_COLOR_KEY = "gltUfAttachmentBorderColor";
     public static final String GLT_PF_ATTACHMENT_BORDER_COLOR_KEY = "gltPfAttachmentBorderColor";
+    public static final String GLT_SLOT_BORDER_THICKNESS_KEY = "gltSlotBorderThickness";
 
     public static final ModConfigSpec.BooleanValue ENABLE_HUD_READABILITY_TWEAKS;
     public static final ModConfigSpec.BooleanValue HUD_FORCE_TEXT_SHADOW;
@@ -45,8 +50,13 @@ public final class ClientConfig {
     public static final ModConfigSpec.ConfigValue<String> GLT_PF_GUN_BORDER_COLOR;
     public static final ModConfigSpec.ConfigValue<String> GLT_UF_ATTACHMENT_BORDER_COLOR;
     public static final ModConfigSpec.ConfigValue<String> GLT_PF_ATTACHMENT_BORDER_COLOR;
+    public static final ModConfigSpec.IntValue GLT_SLOT_BORDER_THICKNESS;
 
     public static final ModConfigSpec SPEC;
+
+    private static final Logger LOGGER = LogUtils.getLogger();
+    private static final AtomicBoolean LIVE_READ_WARNED = new AtomicBoolean();
+    private static final AtomicBoolean LIVE_WRITE_WARNED = new AtomicBoolean();
 
     private static final String CLIENT_CONFIG_FILE_NAME = "tacz_innovations_kbhelper-client.toml";
     private static final String LIVE_RELOAD_NOTE =
@@ -56,6 +66,7 @@ public final class ClientConfig {
     private static volatile HudClientConfigParser.Values liveValues;
     private static volatile long lastCheckedAtMs;
     private static volatile long lastObservedModifiedAtMs = -1L;
+    private static volatile long lastObservedSize = -1L;
 
     static {
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
@@ -129,6 +140,13 @@ public final class ClientConfig {
                 .comment("Slot borders: color for A-PF attachment slots. Format: #RRGGBB or #AARRGGBB. Default is #FFAA00AA (dark purple).")
                 .comment(LIVE_RELOAD_NOTE)
                 .define(GLT_PF_ATTACHMENT_BORDER_COLOR_KEY, "#FFAA00AA");
+        GLT_SLOT_BORDER_THICKNESS = builder
+                .comment("Slot borders: border thickness in pixels, clamped to 1..4. Default is 1.")
+                .comment(LIVE_RELOAD_NOTE)
+                .defineInRange(GLT_SLOT_BORDER_THICKNESS_KEY,
+                        GltSlotBorderStyle.DEFAULT_THICKNESS,
+                        GltSlotBorderStyle.MIN_THICKNESS,
+                        GltSlotBorderStyle.MAX_THICKNESS);
         SPEC = builder.build();
     }
 
@@ -144,21 +162,28 @@ public final class ClientConfig {
         try {
             Path path = FMLPaths.CONFIGDIR.get().resolve(CLIENT_CONFIG_FILE_NAME);
             if (!Files.isRegularFile(path)) {
-                liveValues = null;
                 lastObservedModifiedAtMs = -1L;
+                lastObservedSize = -1L;
                 return;
             }
             long modified = Files.getLastModifiedTime(path).toMillis();
-            if (modified == lastObservedModifiedAtMs && liveValues != null) {
+            long size = Files.size(path);
+            if (modified == lastObservedModifiedAtMs
+                    && size == lastObservedSize
+                    && liveValues != null) {
                 return;
             }
             HudClientConfigParser.Values parsed = HudClientConfigParser.parse(
                     Files.readString(path, StandardCharsets.UTF_8));
             if (parsed != null) {
-                liveValues = parsed;
+                liveValues = parsed.mergeWith(liveValues);
                 lastObservedModifiedAtMs = modified;
+                lastObservedSize = size;
             }
-        } catch (Throwable ignored) {
+        } catch (Throwable error) {
+            if (LIVE_READ_WARNED.compareAndSet(false, true)) {
+                LOGGER.warn("KB Helper client config live reload failed; keeping the last valid values.", error);
+            }
         }
     }
 
@@ -167,7 +192,9 @@ public final class ClientConfig {
         HudClientConfigParser.Values live = liveValues;
         if (live != null) {
             Boolean value = live.enableReadabilityTweaks();
-            return value != null ? value : false;
+            if (value != null) {
+                return value;
+            }
         }
         if (SPEC == null || !SPEC.isLoaded()) {
             return false;
@@ -180,7 +207,9 @@ public final class ClientConfig {
         HudClientConfigParser.Values live = liveValues;
         if (live != null) {
             Boolean value = live.forceTextShadow();
-            return value != null ? value : true;
+            if (value != null) {
+                return value;
+            }
         }
         if (SPEC == null || !SPEC.isLoaded()) {
             return false;
@@ -193,7 +222,9 @@ public final class ClientConfig {
         HudClientConfigParser.Values live = liveValues;
         if (live != null) {
             Boolean value = live.drawBackdrop();
-            return value != null ? value : true;
+            if (value != null) {
+                return value;
+            }
         }
         if (SPEC == null || !SPEC.isLoaded()) {
             return false;
@@ -240,7 +271,9 @@ public final class ClientConfig {
         HudClientConfigParser.Values live = liveValues;
         if (live != null) {
             Boolean value = live.gltSlotBorderEnabled();
-            return value != null ? value : false;
+            if (value != null) {
+                return value;
+            }
         }
         if (SPEC == null || !SPEC.isLoaded()) {
             return false;
@@ -268,13 +301,30 @@ public final class ClientConfig {
                 HudClientConfigParser.Values::gltPfAttachmentBorderColor);
     }
 
+    public static int getGltSlotBorderThickness() {
+        refreshLiveValuesIfNeeded();
+        HudClientConfigParser.Values live = liveValues;
+        if (live != null) {
+            Integer value = live.gltSlotBorderThickness();
+            if (value != null) {
+                return GltSlotBorderStyle.clampThickness(value);
+            }
+        }
+        if (SPEC == null || !SPEC.isLoaded()) {
+            return GltSlotBorderStyle.DEFAULT_THICKNESS;
+        }
+        return GltSlotBorderStyle.clampThickness(GLT_SLOT_BORDER_THICKNESS.get());
+    }
+
     private static int getLiveColor(ModConfigSpec.ConfigValue<String> specValue, int defaultColor,
                                     java.util.function.Function<HudClientConfigParser.Values, String> extractor) {
         refreshLiveValuesIfNeeded();
         HudClientConfigParser.Values live = liveValues;
         if (live != null) {
             String raw = extractor.apply(live);
-            return raw != null ? HudPalette.parseColorOrDefault(raw, defaultColor) : defaultColor;
+            if (raw != null) {
+                return HudPalette.parseColorOrDefault(raw, defaultColor);
+            }
         }
         if (SPEC == null || !SPEC.isLoaded()) {
             return defaultColor;
@@ -353,6 +403,13 @@ public final class ClientConfig {
         setGltArgbColor(GLT_PF_ATTACHMENT_BORDER_COLOR_KEY, GLT_PF_ATTACHMENT_BORDER_COLOR, argb);
     }
 
+    public static void setGltSlotBorderThickness(int thickness) {
+        int clamped = GltSlotBorderStyle.clampThickness(thickness);
+        if (writeHudValue(GLT_SLOT_BORDER_THICKNESS_KEY, Integer.toString(clamped))) {
+            syncSpecInt(GLT_SLOT_BORDER_THICKNESS, clamped);
+        }
+    }
+
     public static void resetHudDefaults() {
         setHudReadabilityTweaks(false);
         setHudForceTextShadow(true);
@@ -369,6 +426,7 @@ public final class ClientConfig {
         setGltPfGunBorderColor(HudPalette.DEFAULT_GLT_PF_GUN_BORDER_COLOR);
         setGltUfAttachmentBorderColor(HudPalette.DEFAULT_GLT_UF_ATTACHMENT_BORDER_COLOR);
         setGltPfAttachmentBorderColor(HudPalette.DEFAULT_GLT_PF_ATTACHMENT_BORDER_COLOR);
+        setGltSlotBorderThickness(GltSlotBorderStyle.DEFAULT_THICKNESS);
     }
 
     private static void setHudRgbColor(String key, ModConfigSpec.ConfigValue<String> specValue, int rgb) {
@@ -389,9 +447,13 @@ public final class ClientConfig {
         Path tempPath = null;
         try {
             Path path = FMLPaths.CONFIGDIR.get().resolve(CLIENT_CONFIG_FILE_NAME);
-            String existing = Files.isRegularFile(path)
-                    ? Files.readString(path, StandardCharsets.UTF_8)
-                    : "";
+            String existing = "";
+            if (Files.isRegularFile(path)) {
+                existing = Files.readString(path, StandardCharsets.UTF_8);
+            }
+            if (existing.isEmpty()) {
+                existing = buildConfigSnapshot();
+            }
             String updated = HudConfigTomlUpdater.setTopLevelValue(existing, key, tomlLiteral);
             // Write to a sibling temp file and move atomically so a crash mid-write cannot
             // truncate the live client config into all-default values.
@@ -405,13 +467,16 @@ public final class ClientConfig {
             tempPath = null;
             HudClientConfigParser.Values parsed = HudClientConfigParser.parse(updated);
             if (parsed != null) {
-                liveValues = parsed;
+                liveValues = parsed.mergeWith(liveValues);
             }
             lastObservedModifiedAtMs = Files.getLastModifiedTime(path).toMillis();
+            lastObservedSize = Files.size(path);
             lastCheckedAtMs = System.currentTimeMillis();
             return true;
-        } catch (Throwable ignored) {
-            liveValues = null;
+        } catch (Throwable error) {
+            if (LIVE_WRITE_WARNED.compareAndSet(false, true)) {
+                LOGGER.warn("KB Helper client config save failed; keeping the last valid values.", error);
+            }
             if (tempPath != null) {
                 try { Files.deleteIfExists(tempPath); } catch (Throwable ignoredDelete) {
                 }
@@ -436,5 +501,43 @@ public final class ClientConfig {
             }
         } catch (Throwable ignored) {
         }
+    }
+
+    private static void syncSpecInt(ModConfigSpec.IntValue value, int raw) {
+        try {
+            if (SPEC != null && SPEC.isLoaded()) {
+                value.set(raw);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static String buildConfigSnapshot() {
+        StringBuilder toml = new StringBuilder();
+        appendConfigValue(toml, ENABLE_HUD_READABILITY_TWEAKS_KEY, Boolean.toString(isHudReadabilityTweaksEnabled()));
+        appendConfigValue(toml, HUD_FORCE_TEXT_SHADOW_KEY, Boolean.toString(isHudForceTextShadowEnabled()));
+        appendConfigValue(toml, HUD_DRAW_BACKDROP_KEY, Boolean.toString(isHudBackdropEnabled()));
+        appendConfigValue(toml, HUD_BACKDROP_COLOR_KEY, quoteHex(getHudBackdropColor()));
+        appendConfigValue(toml, HUD_CURRENT_AMMO_COLOR_KEY, quoteHex(getHudCurrentAmmoColor()));
+        appendConfigValue(toml, HUD_LOW_AMMO_COLOR_KEY, quoteHex(getHudLowAmmoColor()));
+        appendConfigValue(toml, HUD_INVENTORY_AMMO_COLOR_KEY, quoteHex(getHudInventoryAmmoColor()));
+        appendConfigValue(toml, HUD_DUMMY_AMMO_COLOR_KEY, quoteHex(getHudDummyAmmoColor()));
+        appendConfigValue(toml, HUD_RESERVE_AMMO_COLOR_KEY, quoteHex(getHudReserveAmmoColor()));
+        appendConfigValue(toml, HUD_SEPARATOR_COLOR_KEY, quoteHex(getHudSeparatorColor()));
+        appendConfigValue(toml, GLT_SLOT_BORDER_ENABLED_KEY, Boolean.toString(isGltSlotBorderEnabled()));
+        appendConfigValue(toml, GLT_UF_GUN_BORDER_COLOR_KEY, quoteHex(getGltUfGunBorderColor()));
+        appendConfigValue(toml, GLT_PF_GUN_BORDER_COLOR_KEY, quoteHex(getGltPfGunBorderColor()));
+        appendConfigValue(toml, GLT_UF_ATTACHMENT_BORDER_COLOR_KEY, quoteHex(getGltUfAttachmentBorderColor()));
+        appendConfigValue(toml, GLT_PF_ATTACHMENT_BORDER_COLOR_KEY, quoteHex(getGltPfAttachmentBorderColor()));
+        appendConfigValue(toml, GLT_SLOT_BORDER_THICKNESS_KEY, Integer.toString(getGltSlotBorderThickness()));
+        return toml.toString();
+    }
+
+    private static void appendConfigValue(StringBuilder toml, String key, String literal) {
+        toml.append(key).append(" = ").append(literal).append('\n');
+    }
+
+    private static String quoteHex(int argb) {
+        return "\"" + String.format("#%08X", argb) + "\"";
     }
 }

@@ -7,6 +7,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.network.chat.Component;
 import net.scorevi.tacz_innovations_kbhelper.config.ClientConfig;
+import net.scorevi.tacz_innovations_kbhelper.core.GltSlotBorderStyle;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -128,6 +129,26 @@ public class HudConfigScreen extends Screen {
                 ClientConfig::getGltUfAttachmentBorderColor, ClientConfig::setGltUfAttachmentBorderColor, true);
         addColorRow(4, "PF Attachment Color",
                 ClientConfig::getGltPfAttachmentBorderColor, ClientConfig::setGltPfAttachmentBorderColor, true);
+        addThicknessRow(5, "Border Thickness",
+                ClientConfig::getGltSlotBorderThickness, ClientConfig::setGltSlotBorderThickness);
+    }
+
+    private void addThicknessRow(int rowIndex, String label, IntSupplier getter, IntConsumer setter) {
+        int rowY = rowTop(rowIndex);
+        labelRows.add(new LabelRow(label, mainLeft + 16, rowY + 8));
+        int buttonX = mainRight - 18 - TOGGLE_WIDTH;
+        addRenderableWidget(Button.builder(thicknessLabel(getter.getAsInt()), button -> {
+            int current = GltSlotBorderStyle.clampThickness(getter.getAsInt());
+            int next = current >= GltSlotBorderStyle.MAX_THICKNESS
+                    ? GltSlotBorderStyle.MIN_THICKNESS
+                    : current + 1;
+            setter.accept(next);
+            button.setMessage(thicknessLabel(getter.getAsInt()));
+        }).bounds(buttonX, rowY + 3, TOGGLE_WIDTH, ROW_BUTTON_HEIGHT).build());
+    }
+
+    private static Component thicknessLabel(int thickness) {
+        return Component.literal(GltSlotBorderStyle.clampThickness(thickness) + " px");
     }
 
     private void addToggleRow(int rowIndex, String label, BooleanSupplier getter, Consumer<Boolean> setter) {
@@ -137,7 +158,7 @@ public class HudConfigScreen extends Screen {
         addRenderableWidget(Button.builder(toggleLabel(getter.getAsBoolean()), button -> {
             boolean next = !getter.getAsBoolean();
             setter.accept(next);
-            button.setMessage(toggleLabel(next));
+            button.setMessage(toggleLabel(getter.getAsBoolean()));
         }).bounds(buttonX, rowY + 3, TOGGLE_WIDTH, ROW_BUTTON_HEIGHT).build());
     }
 
@@ -246,6 +267,7 @@ public class HudConfigScreen extends Screen {
                 ClientConfig.getGltUfAttachmentBorderColor(),
                 ClientConfig.getGltPfAttachmentBorderColor()
         };
+        int thickness = GltSlotBorderStyle.clampThickness(ClientConfig.getGltSlotBorderThickness());
         int slotSize = 18;
         int gap = 8;
         for (int i = 0; i < colors.length; i++) {
@@ -258,10 +280,10 @@ public class HudConfigScreen extends Screen {
             int innerTop = slotTop + 1;
             int innerRight = innerLeft + 16;
             int innerBottom = innerTop + 16;
-            graphics.fill(innerLeft, innerTop, innerRight, innerTop + 1, color);
-            graphics.fill(innerLeft, innerBottom - 1, innerRight, innerBottom, color);
-            graphics.fill(innerLeft, innerTop + 1, innerLeft + 1, innerBottom - 1, color);
-            graphics.fill(innerRight - 1, innerTop + 1, innerRight, innerBottom - 1, color);
+            graphics.fill(innerLeft, innerTop, innerRight, innerTop + thickness, color);
+            graphics.fill(innerLeft, innerBottom - thickness, innerRight, innerBottom, color);
+            graphics.fill(innerLeft, innerTop + thickness, innerLeft + thickness, innerBottom - thickness, color);
+            graphics.fill(innerRight - thickness, innerTop + thickness, innerRight, innerBottom - thickness, color);
         }
     }
 

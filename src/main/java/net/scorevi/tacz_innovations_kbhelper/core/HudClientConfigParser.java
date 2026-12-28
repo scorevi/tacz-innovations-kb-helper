@@ -18,13 +18,14 @@ public final class HudClientConfigParser {
         private final String gltPfGunBorderColor;
         private final String gltUfAttachmentBorderColor;
         private final String gltPfAttachmentBorderColor;
+        private final Integer gltSlotBorderThickness;
 
         Values(Boolean enableReadabilityTweaks, Boolean forceTextShadow, Boolean drawBackdrop,
                String backdropColor, String currentAmmoColor, String lowAmmoColor,
                String inventoryAmmoColor, String dummyAmmoColor, String reserveAmmoColor,
                String separatorColor, Boolean gltSlotBorderEnabled, String gltUfGunBorderColor,
                String gltPfGunBorderColor, String gltUfAttachmentBorderColor,
-               String gltPfAttachmentBorderColor) {
+               String gltPfAttachmentBorderColor, Integer gltSlotBorderThickness) {
             this.enableReadabilityTweaks = enableReadabilityTweaks;
             this.forceTextShadow = forceTextShadow;
             this.drawBackdrop = drawBackdrop;
@@ -40,6 +41,60 @@ public final class HudClientConfigParser {
             this.gltPfGunBorderColor = gltPfGunBorderColor;
             this.gltUfAttachmentBorderColor = gltUfAttachmentBorderColor;
             this.gltPfAttachmentBorderColor = gltPfAttachmentBorderColor;
+            this.gltSlotBorderThickness = gltSlotBorderThickness;
+        }
+
+        public Values mergeWith(Values fallback) {
+            if (fallback == null) {
+                return this;
+            }
+            return new Values(
+                    pick(enableReadabilityTweaks, fallback.enableReadabilityTweaks),
+                    pick(forceTextShadow, fallback.forceTextShadow),
+                    pick(drawBackdrop, fallback.drawBackdrop),
+                    pickColor(backdropColor, fallback.backdropColor),
+                    pickColor(currentAmmoColor, fallback.currentAmmoColor),
+                    pickColor(lowAmmoColor, fallback.lowAmmoColor),
+                    pickColor(inventoryAmmoColor, fallback.inventoryAmmoColor),
+                    pickColor(dummyAmmoColor, fallback.dummyAmmoColor),
+                    pickColor(reserveAmmoColor, fallback.reserveAmmoColor),
+                    pickColor(separatorColor, fallback.separatorColor),
+                    pick(gltSlotBorderEnabled, fallback.gltSlotBorderEnabled),
+                    pickColor(gltUfGunBorderColor, fallback.gltUfGunBorderColor),
+                    pickColor(gltPfGunBorderColor, fallback.gltPfGunBorderColor),
+                    pickColor(gltUfAttachmentBorderColor, fallback.gltUfAttachmentBorderColor),
+                    pickColor(gltPfAttachmentBorderColor, fallback.gltPfAttachmentBorderColor),
+                    pickThickness(gltSlotBorderThickness, fallback.gltSlotBorderThickness));
+        }
+
+        private static <T> T pick(T preferred, T fallback) {
+            return preferred != null ? preferred : fallback;
+        }
+
+        private static String pickColor(String preferred, String fallback) {
+            if (preferred == null) {
+                return fallback;
+            }
+            if (HudPalette.parseColor(preferred) != null) {
+                return preferred;
+            }
+            return fallback != null && HudPalette.parseColor(fallback) != null ? fallback : preferred;
+        }
+
+        private static Integer pickThickness(Integer preferred, Integer fallback) {
+            if (isValidThickness(preferred)) {
+                return preferred;
+            }
+            if (isValidThickness(fallback)) {
+                return fallback;
+            }
+            return preferred != null ? preferred : fallback;
+        }
+
+        private static boolean isValidThickness(Integer value) {
+            return value != null
+                    && value >= GltSlotBorderStyle.MIN_THICKNESS
+                    && value <= GltSlotBorderStyle.MAX_THICKNESS;
         }
 
         public Boolean enableReadabilityTweaks() {
@@ -101,6 +156,10 @@ public final class HudClientConfigParser {
         public String gltPfAttachmentBorderColor() {
             return gltPfAttachmentBorderColor;
         }
+
+        public Integer gltSlotBorderThickness() {
+            return gltSlotBorderThickness;
+        }
     }
 
     private HudClientConfigParser() {
@@ -125,6 +184,7 @@ public final class HudClientConfigParser {
         String gltPfGunBorderColor = null;
         String gltUfAttachmentBorderColor = null;
         String gltPfAttachmentBorderColor = null;
+        Integer gltSlotBorderThickness = null;
         String section = "";
         String[] lines = tomlText.split("\\r?\\n", -1);
         for (String rawLine : lines) {
@@ -161,6 +221,7 @@ public final class HudClientConfigParser {
                 case "gltPfGunBorderColor" -> gltPfGunBorderColor = parseString(value);
                 case "gltUfAttachmentBorderColor" -> gltUfAttachmentBorderColor = parseString(value);
                 case "gltPfAttachmentBorderColor" -> gltPfAttachmentBorderColor = parseString(value);
+                case "gltSlotBorderThickness" -> gltSlotBorderThickness = parseInteger(value);
                 default -> {
                 }
             }
@@ -169,7 +230,7 @@ public final class HudClientConfigParser {
                 backdropColor, currentAmmoColor, lowAmmoColor, inventoryAmmoColor,
                 dummyAmmoColor, reserveAmmoColor, separatorColor, gltSlotBorderEnabled,
                 gltUfGunBorderColor, gltPfGunBorderColor, gltUfAttachmentBorderColor,
-                gltPfAttachmentBorderColor);
+                gltPfAttachmentBorderColor, gltSlotBorderThickness);
     }
 
     private static String stripComment(String line) {
@@ -219,9 +280,31 @@ public final class HudClientConfigParser {
         return null;
     }
 
+    private static Integer parseInteger(String raw) {
+        String value = raw == null ? "" : raw.trim();
+        if (value.length() >= 2) {
+            char first = value.charAt(0);
+            char last = value.charAt(value.length() - 1);
+            if ((first == '"' && last == '"') || (first == '\'' && last == '\'')) {
+                value = value.substring(1, value.length() - 1).trim();
+            }
+        }
+        if (value.isEmpty()) {
+            return null;
+        }
+        try {
+            return Integer.parseInt(value);
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
     private static String parseString(String raw) {
+        if (raw == null || raw.isEmpty()) {
+            return raw;
+        }
+        char first = raw.charAt(0);
         if (raw.length() >= 2) {
-            char first = raw.charAt(0);
             char last = raw.charAt(raw.length() - 1);
             if ((first == '"' && last == '"') || (first == '\'' && last == '\'')) {
                 String inner = raw.substring(1, raw.length() - 1);
@@ -230,6 +313,9 @@ public final class HudClientConfigParser {
                 }
                 return inner;
             }
+        }
+        if (first == '"' || first == '\'') {
+            return null;
         }
         return raw;
     }

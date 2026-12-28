@@ -24,7 +24,7 @@ public final class HudConfigTomlUpdater {
         }
         int sectionIndex = lines.size();
         for (int i = 0; i < lines.size(); i++) {
-            String trimmed = lines.get(i).trim();
+            String trimmed = stripComment(lines.get(i)).trim();
             if (trimmed.startsWith("[") && trimmed.endsWith("]")) {
                 sectionIndex = i;
                 break;
@@ -33,10 +33,13 @@ public final class HudConfigTomlUpdater {
         int keyIndex = -1;
         for (int i = 0; i < sectionIndex; i++) {
             String line = lines.get(i);
+            String trimmedLine = line.trim();
+            if (trimmedLine.startsWith("#")) {
+                continue;
+            }
             int eq = line.indexOf('=');
             if (eq > 0 && line.substring(0, eq).trim().equals(key)) {
                 keyIndex = i;
-                break;
             }
         }
         String newLine = key + " = " + valueLiteral;
@@ -46,5 +49,34 @@ public final class HudConfigTomlUpdater {
             lines.add(sectionIndex, newLine);
         }
         return String.join("\n", lines) + "\n";
+    }
+
+    private static String stripComment(String line) {
+        boolean inDoubleQuotes = false;
+        boolean inSingleQuotes = false;
+        boolean escaped = false;
+        for (int i = 0; i < line.length(); i++) {
+            char c = line.charAt(i);
+            if (escaped) {
+                escaped = false;
+                continue;
+            }
+            if (c == '\\' && inDoubleQuotes) {
+                escaped = true;
+                continue;
+            }
+            if (c == '"' && !inSingleQuotes) {
+                inDoubleQuotes = !inDoubleQuotes;
+                continue;
+            }
+            if (c == '\'' && !inDoubleQuotes) {
+                inSingleQuotes = !inSingleQuotes;
+                continue;
+            }
+            if (c == '#' && !inDoubleQuotes && !inSingleQuotes) {
+                return line.substring(0, i);
+            }
+        }
+        return line;
     }
 }

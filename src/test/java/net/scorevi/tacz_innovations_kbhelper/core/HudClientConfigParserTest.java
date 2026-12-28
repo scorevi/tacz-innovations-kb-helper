@@ -142,4 +142,117 @@ class HudClientConfigParserTest {
     void nullInputReturnsNull() {
         assertNull(HudClientConfigParser.parse(null));
     }
+
+    @Test
+    void parsesIntegerThicknessAndRejectsInvalidValues() {
+        HudClientConfigParser.Values values = HudClientConfigParser.parse("""
+                gltSlotBorderThickness = 3
+                """);
+        assertNotNull(values);
+        assertEquals(Integer.valueOf(3), values.gltSlotBorderThickness());
+
+        HudClientConfigParser.Values quoted = HudClientConfigParser.parse("""
+                gltSlotBorderThickness = "2"
+                """);
+        assertNotNull(quoted);
+        assertEquals(Integer.valueOf(2), quoted.gltSlotBorderThickness());
+
+        HudClientConfigParser.Values invalid = HudClientConfigParser.parse("""
+                gltSlotBorderThickness = thick
+                enableReadabilityTweaks = true
+                """);
+        assertNotNull(invalid);
+        assertNull(invalid.gltSlotBorderThickness());
+        assertEquals(Boolean.TRUE, invalid.enableReadabilityTweaks());
+    }
+
+    @Test
+    void treatsUnterminatedQuotedStringsAsUnreadable() {
+        HudClientConfigParser.Values values = HudClientConfigParser.parse("""
+                gltUfGunBorderColor = "#FF55FF
+                gltPfGunBorderColor = '#FF55FF'
+                """);
+        assertNotNull(values);
+        assertNull(values.gltUfGunBorderColor());
+        assertEquals("#FF55FF", values.gltPfGunBorderColor());
+    }
+
+    @Test
+    void mergeWithKeepsLastKnownGoodValuesForMissingKeys() {
+        HudClientConfigParser.Values previous = HudClientConfigParser.parse("""
+                enableReadabilityTweaks = true
+                forceTextShadow = false
+                drawBackdrop = true
+                backdropColor = "#80000000"
+                currentAmmoColor = "#111111"
+                gltSlotBorderEnabled = true
+                gltUfGunBorderColor = "#222222"
+                gltPfGunBorderColor = "#333333"
+                gltUfAttachmentBorderColor = "#444444"
+                gltPfAttachmentBorderColor = "#555555"
+                gltSlotBorderThickness = 3
+                """);
+        HudClientConfigParser.Values partial = HudClientConfigParser.parse("""
+                enableReadabilityTweaks = false
+                gltSlotBorderEnabled = true
+                gltSlotBorderThickness = 2
+                """);
+        assertNotNull(previous);
+        assertNotNull(partial);
+        HudClientConfigParser.Values merged = partial.mergeWith(previous);
+        assertEquals(Boolean.FALSE, merged.enableReadabilityTweaks());
+        assertEquals(Boolean.FALSE, merged.forceTextShadow());
+        assertEquals(Boolean.TRUE, merged.drawBackdrop());
+        assertEquals("#80000000", merged.backdropColor());
+        assertEquals("#111111", merged.currentAmmoColor());
+        assertEquals(Boolean.TRUE, merged.gltSlotBorderEnabled());
+        assertEquals("#222222", merged.gltUfGunBorderColor());
+        assertEquals("#333333", merged.gltPfGunBorderColor());
+        assertEquals("#444444", merged.gltUfAttachmentBorderColor());
+        assertEquals("#555555", merged.gltPfAttachmentBorderColor());
+        assertEquals(Integer.valueOf(2), merged.gltSlotBorderThickness());
+    }
+
+    @Test
+    void mergeWithKeepsLastValidColorWhenNewValueIsTransientlyInvalid() {
+        HudClientConfigParser.Values previous = HudClientConfigParser.parse("""
+                gltUfGunBorderColor = "#FF55FFFF"
+                gltPfGunBorderColor = "#FFFF55FF"
+                """);
+        HudClientConfigParser.Values partial = HudClientConfigParser.parse("""
+                gltUfGunBorderColor = "#FF
+                gltPfGunBorderColor = "not-a-color"
+                """);
+        assertNotNull(previous);
+        assertNotNull(partial);
+        HudClientConfigParser.Values merged = partial.mergeWith(previous);
+        assertEquals("#FF55FFFF", merged.gltUfGunBorderColor());
+        assertEquals("#FFFF55FF", merged.gltPfGunBorderColor());
+    }
+
+    @Test
+    void mergeWithKeepsLastValidThicknessAndBooleanWhenNewValuesAreInvalid() {
+        HudClientConfigParser.Values previous = HudClientConfigParser.parse("""
+                enableReadabilityTweaks = true
+                gltSlotBorderThickness = 2
+                """);
+        HudClientConfigParser.Values partial = HudClientConfigParser.parse("""
+                enableReadabilityTweaks = maybe
+                gltSlotBorderThickness = 99
+                """);
+        assertNotNull(previous);
+        assertNotNull(partial);
+        HudClientConfigParser.Values merged = partial.mergeWith(previous);
+        assertEquals(Boolean.TRUE, merged.enableReadabilityTweaks());
+        assertEquals(Integer.valueOf(2), merged.gltSlotBorderThickness());
+    }
+
+    @Test
+    void mergeWithNullFallbackReturnsCurrentValues() {
+        HudClientConfigParser.Values values = HudClientConfigParser.parse("""
+                gltSlotBorderThickness = 4
+                """);
+        assertNotNull(values);
+        assertEquals(Integer.valueOf(4), values.mergeWith(null).gltSlotBorderThickness());
+    }
 }
