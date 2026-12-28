@@ -21,7 +21,10 @@ public class ServerValueEditScreen extends Screen {
     private EditBox valueBox;
     private Component errorMessage;
     private List<FormattedCharSequence> commentLines = List.of();
+    private List<FormattedCharSequence> hintLines = List.of();
+    private List<FormattedCharSequence> noticeLines = List.of();
     private boolean lootAffecting;
+    private int innerWidth;
 
     private int panelLeft;
     private int panelTop;
@@ -41,36 +44,54 @@ public class ServerValueEditScreen extends Screen {
 
     @Override
     protected void init() {
-        panelWidth = Math.min(360, this.width - 16);
-        int innerWidth = panelWidth - 32;
+        int outer = ScreenUi.OUTER_MARGIN;
+        int availHeight = Math.max(120, this.height - outer * 2);
+        panelWidth = ScreenUi.panelWidth(this.width, 360);
+        innerWidth = Math.max(40, panelWidth - 32);
         lootAffecting = ServerConfigCatalog.isLootAffecting(entry);
         noticeY = -1;
 
         String comment = entry.comment();
         if (comment != null && !comment.isEmpty()) {
-            commentLines = this.font.split(Component.literal(comment), innerWidth);
+            commentLines = ScreenUi.wrap(this.font, comment, innerWidth);
             if (commentLines.size() > 5) {
                 commentLines = commentLines.subList(0, 5);
             }
         } else {
             commentLines = List.of();
         }
+        hintLines = ScreenUi.wrap(this.font, hintText(), innerWidth);
+        if (lootAffecting) {
+            noticeLines = ScreenUi.wrap(this.font,
+                    "New loot only; existing guns keep their serial. Applies on next world load (or Debug > Rebuild).",
+                    innerWidth);
+        } else {
+            noticeLines = List.of();
+        }
+
+        int fixedWithoutComments = 26 + 4 + hintLines.size() * 10 + 2
+                + noticeLines.size() * 10 + (noticeLines.isEmpty() ? 0 : 2)
+                + 20 + 11 + 2 + 20 + 10;
+        int maxCommentLines = Math.max(0, (availHeight - fixedWithoutComments) / 10);
+        if (commentLines.size() > maxCommentLines) {
+            commentLines = commentLines.subList(0, maxCommentLines);
+        }
 
         int relativeY = 26;
         commentTop = relativeY;
         relativeY += commentLines.size() * 10 + (commentLines.isEmpty() ? 0 : 4);
         hintY = relativeY;
-        relativeY += 11;
-        if (lootAffecting) {
+        relativeY += Math.max(1, hintLines.size()) * 10 + 2;
+        if (!noticeLines.isEmpty()) {
             noticeY = relativeY;
-            relativeY += 21;
+            relativeY += noticeLines.size() * 10 + 2;
         }
         fieldY = relativeY;
         relativeY += 20;
         errorY = relativeY;
         relativeY += 11;
         int buttonsY = relativeY + 2;
-        panelHeight = buttonsY + 20 + 10;
+        panelHeight = Math.min(availHeight, buttonsY + 20 + 10);
 
         panelLeft = (this.width - panelWidth) / 2;
         panelTop = (this.height - panelHeight) / 2;
@@ -81,7 +102,7 @@ public class ServerValueEditScreen extends Screen {
         valueBox.setValue(formatValue(ServerConfigCatalog.readValue(entry)));
         addRenderableWidget(valueBox);
 
-        int buttonWidth = 78;
+        int buttonWidth = Math.min(78, Math.max(48, (innerWidth - 6) / 2));
         addRenderableWidget(Button.builder(Component.literal("Apply"), button -> applyFromField())
                 .bounds(panelLeft + panelWidth / 2 - buttonWidth - 3, panelTop + buttonsY, buttonWidth, 20)
                 .build());
@@ -181,7 +202,7 @@ public class ServerValueEditScreen extends Screen {
         graphics.fill(panelLeft - 2, panelTop - 2, panelLeft + panelWidth + 2, panelTop + panelHeight + 2, 0xFF000000);
         graphics.fill(panelLeft, panelTop, panelLeft + panelWidth, panelTop + panelHeight, 0xE0101010);
 
-        String titleText = this.title.getString();
+        String titleText = ScreenUi.fitText(this.font, this.title.getString(), Math.max(20, panelWidth - 16));
         graphics.drawString(this.font, titleText,
                 panelLeft + (panelWidth - this.font.width(titleText)) / 2, panelTop + 10, 0xFFFFFF);
 
@@ -190,15 +211,21 @@ public class ServerValueEditScreen extends Screen {
             graphics.drawString(this.font, line, panelLeft + 16, y, 0xA8A8A8);
             y += 10;
         }
-        graphics.drawString(this.font, hintText(), panelLeft + 16, panelTop + hintY, 0x8FB8D8);
+        y = panelTop + hintY;
+        for (FormattedCharSequence line : hintLines) {
+            graphics.drawString(this.font, line, panelLeft + 16, y, 0x8FB8D8);
+            y += 10;
+        }
         if (noticeY >= 0) {
-            graphics.drawString(this.font, "New loot only; existing guns keep their serial.",
-                    panelLeft + 16, panelTop + noticeY, 0xFFB060);
-            graphics.drawString(this.font, "Applies on next world load (or Debug > Rebuild).",
-                    panelLeft + 16, panelTop + noticeY + 10, 0xFFB060);
+            y = panelTop + noticeY;
+            for (FormattedCharSequence line : noticeLines) {
+                graphics.drawString(this.font, line, panelLeft + 16, y, 0xFFB060);
+                y += 10;
+            }
         }
         if (errorMessage != null) {
-            graphics.drawString(this.font, errorMessage.getString(), panelLeft + 16, panelTop + errorY, 0xFF5555);
+            graphics.drawString(this.font, ScreenUi.fitText(this.font, errorMessage.getString(), innerWidth),
+                    panelLeft + 16, panelTop + errorY, 0xFF5555);
         }
 
         for (Renderable renderable : this.renderables) {

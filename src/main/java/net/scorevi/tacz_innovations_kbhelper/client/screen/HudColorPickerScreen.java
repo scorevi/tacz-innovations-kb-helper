@@ -34,8 +34,11 @@ public class HudColorPickerScreen extends Screen {
     private int panelWidth;
     private int panelHeight;
     private int previewTop;
+    private int previewHeight = 36;
     private int hexRowTop;
     private int errorRowTop;
+    private int innerLeft;
+    private int innerWidth;
 
     public HudColorPickerScreen(Screen parent, Component title, int initialArgb, boolean allowAlpha,
                                 IntConsumer onApply) {
@@ -51,20 +54,34 @@ public class HudColorPickerScreen extends Screen {
 
     @Override
     protected void init() {
-        this.panelWidth = Math.min(320, this.width - 16);
-        int previewHeight = 36;
+        int outer = ScreenUi.OUTER_MARGIN;
+        int availHeight = Math.max(120, this.height - outer * 2);
+        this.panelWidth = ScreenUi.panelWidth(this.width, 320);
         int sliderCount = allowAlpha ? 4 : 3;
         this.panelLeft = (this.width - panelWidth) / 2;
         this.previewTop = 32;
+        this.previewHeight = 36;
         int slidersTop = previewTop + previewHeight + 10;
-        this.hexRowTop = slidersTop + sliderCount * 22 + 6;
-        this.errorRowTop = hexRowTop + 22;
-        int buttonsTop = errorRowTop + 14;
-        this.panelHeight = buttonsTop + 20 + 12;
+        int hexRelativeTop = slidersTop + sliderCount * 22 + 6;
+        int errorRelativeTop = hexRelativeTop + 22;
+        int buttonsRelativeTop = errorRelativeTop + 14;
+        int naturalHeight = buttonsRelativeTop + 20 + 12;
+        if (naturalHeight > availHeight) {
+            int excess = naturalHeight - availHeight;
+            previewHeight = Math.max(16, previewHeight - excess);
+            slidersTop = previewTop + previewHeight + 10;
+            hexRelativeTop = slidersTop + sliderCount * 22 + 6;
+            errorRelativeTop = hexRelativeTop + 22;
+            buttonsRelativeTop = errorRelativeTop + 14;
+            naturalHeight = buttonsRelativeTop + 20 + 12;
+        }
+        this.hexRowTop = hexRelativeTop;
+        this.errorRowTop = errorRelativeTop;
+        this.panelHeight = Math.min(availHeight, naturalHeight);
         this.panelTop = (this.height - panelHeight) / 2;
 
-        int innerLeft = panelLeft + 16;
-        int innerWidth = panelWidth - 32;
+        innerLeft = panelLeft + 16;
+        innerWidth = Math.max(40, panelWidth - 32);
         int sliderY = panelTop + slidersTop;
 
         redSlider = new HudColorChannelSlider(innerLeft, sliderY, innerWidth, 20, "R", red, value -> {
@@ -116,7 +133,7 @@ public class HudColorPickerScreen extends Screen {
         addRenderableWidget(hexBox);
 
         int buttonsY = panelTop + errorRowTop + 14;
-        int buttonWidth = 78;
+        int buttonWidth = Math.min(78, Math.max(48, (innerWidth - 6) / 2));
         addRenderableWidget(Button.builder(Component.literal("Apply"), button -> applyFromHexBox())
                 .bounds(panelLeft + panelWidth / 2 - buttonWidth - 3, buttonsY, buttonWidth, 20)
                 .build());
@@ -223,24 +240,29 @@ public class HudColorPickerScreen extends Screen {
         graphics.fill(panelLeft - 2, panelTop - 2, panelLeft + panelWidth + 2, panelTop + panelHeight + 2, 0xFF000000);
         graphics.fill(panelLeft, panelTop, panelLeft + panelWidth, panelTop + panelHeight, 0xE0101010);
 
-        String titleText = this.title.getString();
+        String titleText = ScreenUi.fitText(this.font, this.title.getString(), Math.max(20, panelWidth - 16));
         graphics.drawString(this.font, titleText,
                 panelLeft + (panelWidth - this.font.width(titleText)) / 2, panelTop + 10, 0xFFFFFF);
 
         int previewLeft = panelLeft + 16;
-        int previewWidth = panelWidth - 32;
+        int previewWidth = Math.max(20, panelWidth - 32);
         int previewY = panelTop + previewTop;
-        graphics.fill(previewLeft - 1, previewY - 1, previewLeft + previewWidth + 1, previewY + 37, 0xFF000000);
-        ColorPreviewRenderer.drawCheckerboard(graphics, previewLeft, previewY, previewWidth, 36, 6);
-        graphics.fill(previewLeft, previewY, previewLeft + previewWidth, previewY + 36, currentArgb());
+        graphics.fill(previewLeft - 1, previewY - 1, previewLeft + previewWidth + 1, previewY + previewHeight + 1, 0xFF000000);
+        ColorPreviewRenderer.drawCheckerboard(graphics, previewLeft, previewY, previewWidth, previewHeight, 6);
+        graphics.fill(previewLeft, previewY, previewLeft + previewWidth, previewY + previewHeight, currentArgb());
         if (!allowAlpha) {
-            int sampleX = previewLeft + (previewWidth - this.font.width("Sample 0123")) / 2;
-            graphics.drawString(this.font, "Sample 0123", sampleX, previewY + 14, currentArgb(), false);
+            String sample = "Sample 0123";
+            if (this.font.width(sample) <= previewWidth - 4) {
+                int sampleX = previewLeft + (previewWidth - this.font.width(sample)) / 2;
+                int sampleY = previewY + Math.max(2, (previewHeight - 8) / 2);
+                graphics.drawString(this.font, sample, sampleX, sampleY, currentArgb(), false);
+            }
         }
 
         graphics.drawString(this.font, "Hex", panelLeft + 16, panelTop + hexRowTop + 5, 0xA0A0A0);
         if (errorMessage != null) {
-            graphics.drawString(this.font, errorMessage.getString(), panelLeft + 16, panelTop + errorRowTop, 0xFF5555);
+            graphics.drawString(this.font, ScreenUi.fitText(this.font, errorMessage.getString(), innerWidth),
+                    innerLeft, panelTop + errorRowTop, 0xFF5555);
         }
 
         for (Renderable renderable : this.renderables) {
