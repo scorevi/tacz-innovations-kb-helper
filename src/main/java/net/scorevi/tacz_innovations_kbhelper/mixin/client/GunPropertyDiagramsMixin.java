@@ -17,7 +17,6 @@ import net.scorevi.tacz_innovations_kbhelper.config.ClientConfig;
 import net.scorevi.tacz_innovations_kbhelper.core.AddonPresence;
 import net.scorevi.tacz_innovations_kbhelper.core.DiagramRebase;
 import net.scorevi.tacz_innovations_kbhelper.core.ImmutableStatKind;
-import net.scorevi.tacz_innovations_kbhelper.nbt.KitbashTagReader;
 import net.scorevi.tacz_innovations_kbhelper.stat.ImmutableStatBonuses;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -82,10 +81,13 @@ public abstract class GunPropertyDiagramsMixin {
                     || !ClientConfig.isRebaseRefitDiagramDeltasEnabled()
                     || liveRows == null
                     || liveRows.isEmpty()
-                    || !KitbashTagReader.hasKitbashContext(gunItem)) {
+                    || !DiagramRebaseFrame.hasKitbashContext(gunItem)) {
                 return liveRows;
             }
             AttachmentCacheProperty cleanCache = DiagramRebaseFrame.cleanCache(gunItem, gunData);
+            if (cleanCache == null) {
+                return liveRows;
+            }
             List<IAttachmentModifier.DiagramsData> cleanRows =
                     modifier.getPropertyDiagramsData(gunItem, gunData, cleanCache);
             if (cleanRows == null || cleanRows.size() != liveRows.size()) {
