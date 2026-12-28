@@ -16,6 +16,10 @@ public final class HudPalette {
     public static final int DEFAULT_RESERVE_AMMO_COLOR = 0xFFAAAAAA;
     public static final int DEFAULT_SEPARATOR_COLOR = 0xFFFFFFFF;
     public static final int DEFAULT_BACKDROP_COLOR = 0x80000000;
+    public static final int DEFAULT_GLT_UF_GUN_BORDER_COLOR = 0xFF55FFFF;
+    public static final int DEFAULT_GLT_PF_GUN_BORDER_COLOR = 0xFFFF55FF;
+    public static final int DEFAULT_GLT_UF_ATTACHMENT_BORDER_COLOR = 0xFF00AAAA;
+    public static final int DEFAULT_GLT_PF_ATTACHMENT_BORDER_COLOR = 0xFFAA00AA;
 
     private final int currentAmmoColor;
     private final int lowAmmoColor;

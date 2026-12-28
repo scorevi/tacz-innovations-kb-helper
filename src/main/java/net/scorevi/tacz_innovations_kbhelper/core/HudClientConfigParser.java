@@ -13,11 +13,18 @@ public final class HudClientConfigParser {
         private final String dummyAmmoColor;
         private final String reserveAmmoColor;
         private final String separatorColor;
+        private final Boolean gltSlotBorderEnabled;
+        private final String gltUfGunBorderColor;
+        private final String gltPfGunBorderColor;
+        private final String gltUfAttachmentBorderColor;
+        private final String gltPfAttachmentBorderColor;
 
         Values(Boolean enableReadabilityTweaks, Boolean forceTextShadow, Boolean drawBackdrop,
                String backdropColor, String currentAmmoColor, String lowAmmoColor,
                String inventoryAmmoColor, String dummyAmmoColor, String reserveAmmoColor,
-               String separatorColor) {
+               String separatorColor, Boolean gltSlotBorderEnabled, String gltUfGunBorderColor,
+               String gltPfGunBorderColor, String gltUfAttachmentBorderColor,
+               String gltPfAttachmentBorderColor) {
             this.enableReadabilityTweaks = enableReadabilityTweaks;
             this.forceTextShadow = forceTextShadow;
             this.drawBackdrop = drawBackdrop;
@@ -28,6 +35,11 @@ public final class HudClientConfigParser {
             this.dummyAmmoColor = dummyAmmoColor;
             this.reserveAmmoColor = reserveAmmoColor;
             this.separatorColor = separatorColor;
+            this.gltSlotBorderEnabled = gltSlotBorderEnabled;
+            this.gltUfGunBorderColor = gltUfGunBorderColor;
+            this.gltPfGunBorderColor = gltPfGunBorderColor;
+            this.gltUfAttachmentBorderColor = gltUfAttachmentBorderColor;
+            this.gltPfAttachmentBorderColor = gltPfAttachmentBorderColor;
         }
 
         public Boolean enableReadabilityTweaks() {
@@ -69,6 +81,26 @@ public final class HudClientConfigParser {
         public String separatorColor() {
             return separatorColor;
         }
+
+        public Boolean gltSlotBorderEnabled() {
+            return gltSlotBorderEnabled;
+        }
+
+        public String gltUfGunBorderColor() {
+            return gltUfGunBorderColor;
+        }
+
+        public String gltPfGunBorderColor() {
+            return gltPfGunBorderColor;
+        }
+
+        public String gltUfAttachmentBorderColor() {
+            return gltUfAttachmentBorderColor;
+        }
+
+        public String gltPfAttachmentBorderColor() {
+            return gltPfAttachmentBorderColor;
+        }
     }
 
     private HudClientConfigParser() {
@@ -88,6 +120,11 @@ public final class HudClientConfigParser {
         String dummyAmmoColor = null;
         String reserveAmmoColor = null;
         String separatorColor = null;
+        Boolean gltSlotBorderEnabled = null;
+        String gltUfGunBorderColor = null;
+        String gltPfGunBorderColor = null;
+        String gltUfAttachmentBorderColor = null;
+        String gltPfAttachmentBorderColor = null;
         String section = "";
         String[] lines = tomlText.split("\\r?\\n", -1);
         for (String rawLine : lines) {
@@ -119,13 +156,20 @@ public final class HudClientConfigParser {
                 case "dummyAmmoColor" -> dummyAmmoColor = parseString(value);
                 case "reserveAmmoColor" -> reserveAmmoColor = parseString(value);
                 case "separatorColor" -> separatorColor = parseString(value);
+                case "gltSlotBorderEnabled" -> gltSlotBorderEnabled = parseBoolean(value);
+                case "gltUfGunBorderColor" -> gltUfGunBorderColor = parseString(value);
+                case "gltPfGunBorderColor" -> gltPfGunBorderColor = parseString(value);
+                case "gltUfAttachmentBorderColor" -> gltUfAttachmentBorderColor = parseString(value);
+                case "gltPfAttachmentBorderColor" -> gltPfAttachmentBorderColor = parseString(value);
                 default -> {
                 }
             }
         }
         return new Values(enableReadabilityTweaks, forceTextShadow, drawBackdrop,
                 backdropColor, currentAmmoColor, lowAmmoColor, inventoryAmmoColor,
-                dummyAmmoColor, reserveAmmoColor, separatorColor);
+                dummyAmmoColor, reserveAmmoColor, separatorColor, gltSlotBorderEnabled,
+                gltUfGunBorderColor, gltPfGunBorderColor, gltUfAttachmentBorderColor,
+                gltPfAttachmentBorderColor);
     }
 
     private static String stripComment(String line) {

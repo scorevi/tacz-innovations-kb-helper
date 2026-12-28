@@ -72,6 +72,7 @@ public class HudConfigScreen extends Screen {
             case GENERAL -> buildGeneralOptions();
             case BACKDROP -> buildBackdropOptions();
             case AMMO_COLORS -> buildAmmoColorOptions();
+            case SLOT_BORDERS -> buildSlotBorderOptions();
         }
 
         int mainWidth = panelWidth - SIDEBAR_WIDTH;
@@ -114,6 +115,19 @@ public class HudConfigScreen extends Screen {
                 ClientConfig::getHudReserveAmmoColor, ClientConfig::setHudReserveAmmoColor, false);
         addColorRow(5, "Separator Color",
                 ClientConfig::getHudSeparatorColor, ClientConfig::setHudSeparatorColor, false);
+    }
+
+    private void buildSlotBorderOptions() {
+        addToggleRow(0, "Enable Slot Borders",
+                ClientConfig::isGltSlotBorderEnabled, ClientConfig::setGltSlotBorderEnabled);
+        addColorRow(1, "UF Gun Color",
+                ClientConfig::getGltUfGunBorderColor, ClientConfig::setGltUfGunBorderColor, true);
+        addColorRow(2, "PF Gun Color",
+                ClientConfig::getGltPfGunBorderColor, ClientConfig::setGltPfGunBorderColor, true);
+        addColorRow(3, "UF Attachment Color",
+                ClientConfig::getGltUfAttachmentBorderColor, ClientConfig::setGltUfAttachmentBorderColor, true);
+        addColorRow(4, "PF Attachment Color",
+                ClientConfig::getGltPfAttachmentBorderColor, ClientConfig::setGltPfAttachmentBorderColor, true);
     }
 
     private void addToggleRow(int rowIndex, String label, BooleanSupplier getter, Consumer<Boolean> setter) {
@@ -183,6 +197,8 @@ public class HudConfigScreen extends Screen {
         if (category == Category.GENERAL) {
             graphics.drawString(this.font, "Master switch: HUD tweaks only apply while enabled.",
                     previewLeft, previewY + 6, 0xA8A8A8);
+        } else if (category == Category.SLOT_BORDERS) {
+            drawSlotBorderPreview(graphics, previewLeft, previewY + 2);
         } else {
             drawHudPreview(graphics, previewLeft, previewY, previewWidth, 22);
         }
@@ -223,6 +239,32 @@ public class HudConfigScreen extends Screen {
         graphics.drawString(this.font, "DMY", cursorX, textY, ClientConfig.getHudDummyAmmoColor());
     }
 
+    private void drawSlotBorderPreview(GuiGraphics graphics, int x, int y) {
+        int[] colors = {
+                ClientConfig.getGltUfGunBorderColor(),
+                ClientConfig.getGltPfGunBorderColor(),
+                ClientConfig.getGltUfAttachmentBorderColor(),
+                ClientConfig.getGltPfAttachmentBorderColor()
+        };
+        int slotSize = 18;
+        int gap = 8;
+        for (int i = 0; i < colors.length; i++) {
+            int slotLeft = x + i * (slotSize + gap);
+            int slotTop = y;
+            graphics.fill(slotLeft, slotTop, slotLeft + slotSize, slotTop + slotSize, 0xFF373737);
+            graphics.fill(slotLeft + 1, slotTop + 1, slotLeft + slotSize - 1, slotTop + slotSize - 1, 0xFF8B8B8B);
+            int color = colors[i];
+            int innerLeft = slotLeft + 1;
+            int innerTop = slotTop + 1;
+            int innerRight = innerLeft + 16;
+            int innerBottom = innerTop + 16;
+            graphics.fill(innerLeft - 1, innerTop - 1, innerRight + 1, innerTop, color);
+            graphics.fill(innerLeft - 1, innerBottom, innerRight + 1, innerBottom + 1, color);
+            graphics.fill(innerLeft - 1, innerTop, innerLeft, innerBottom, color);
+            graphics.fill(innerRight, innerTop, innerRight + 1, innerBottom, color);
+        }
+    }
+
     @Override
     public void onClose() {
         if (this.minecraft != null) {
@@ -238,7 +280,8 @@ public class HudConfigScreen extends Screen {
     private enum Category {
         GENERAL("General"),
         BACKDROP("Backdrop"),
-        AMMO_COLORS("Ammo Colors");
+        AMMO_COLORS("Ammo Colors"),
+        SLOT_BORDERS("Slot Borders");
 
         private final String label;
 

@@ -25,6 +25,11 @@ class HudClientConfigParserTest {
                 dummyAmmoColor = "#55FFFF"
                 reserveAmmoColor = "#AAAAAA"
                 separatorColor = "#00FF00"
+                gltSlotBorderEnabled = true
+                gltUfGunBorderColor = "#FF11AAFF"
+                gltPfGunBorderColor = "#FFFF11FF"
+                gltUfAttachmentBorderColor = "#AA11FFFF"
+                gltPfAttachmentBorderColor = "#FFAA11FF"
                 """;
         HudClientConfigParser.Values values = HudClientConfigParser.parse(toml);
         assertNotNull(values);
@@ -38,6 +43,11 @@ class HudClientConfigParserTest {
         assertEquals("#55FFFF", values.dummyAmmoColor());
         assertEquals("#AAAAAA", values.reserveAmmoColor());
         assertEquals("#00FF00", values.separatorColor());
+        assertEquals(Boolean.TRUE, values.gltSlotBorderEnabled());
+        assertEquals("#FF11AAFF", values.gltUfGunBorderColor());
+        assertEquals("#FFFF11FF", values.gltPfGunBorderColor());
+        assertEquals("#AA11FFFF", values.gltUfAttachmentBorderColor());
+        assertEquals("#FFAA11FF", values.gltPfAttachmentBorderColor());
     }
 
     @Test
@@ -70,6 +80,8 @@ class HudClientConfigParserTest {
         assertNull(values.forceTextShadow());
         assertNull(values.drawBackdrop());
         assertNull(values.backdropColor());
+        assertNull(values.gltSlotBorderEnabled());
+        assertNull(values.gltUfGunBorderColor());
     }
 
     @Test
