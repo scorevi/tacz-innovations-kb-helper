@@ -93,5 +93,5 @@ Updating the companion or addon while a world is open requires a full game resta
 
 - **GitHub:** distributed as part of the bundled TaCZ Innovations archive together with `INSTALL.txt`.
 - **CurseForge:** distributed as a separate companion project alongside the separate TaCZ Innovations script package; the addon lists this project as a required dependency, and the CurseForge archives omit instruction files.
-- Licensed under the **GNU General Public License v3.0 (GPL-3.0)**. See <https://www.gnu.org/licenses/gpl-3.0.html> for the full license text.
+- Licensed under the **GNU General Public License v3.0 (GPL-3.0)**. See the `LICENSE` file in this repository or <https://www.gnu.org/licenses/gpl-3.0.html> for the full license text.
 
