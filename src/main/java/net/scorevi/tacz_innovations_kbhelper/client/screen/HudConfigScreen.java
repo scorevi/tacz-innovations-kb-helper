@@ -45,7 +45,7 @@ public class HudConfigScreen extends Screen {
     private int previewTop;
     private int page;
     private int pageCount = 1;
-    private int visibleRows = 1;
+    private int rowsPerPage = 1;
     private int rowOffset;
     private int pageLabelX = -1;
     private int pageLabelY;
@@ -76,33 +76,36 @@ public class HudConfigScreen extends Screen {
         int totalTabs = Category.values().length;
         int minHeightForTabs = CONTENT_TOP + totalTabs * 24 + 6;
 
-        if (category == Category.GENERAL) {
-            previewDescriptionLines.addAll(ScreenUi.wrap(this.font,
-                    "Client-side display options; HUD tweaks apply while enabled.", Math.max(20, mainWidth - 28)));
-        }
+        previewDescriptionLines.addAll(ScreenUi.wrap(this.font,
+                "Client-side display options; HUD tweaks apply while enabled.", Math.max(20, mainWidth - 28)));
         int previewBlockHeight = 6 + Math.max(PREVIEW_HEIGHT, previewDescriptionLines.size() * LINE_HEIGHT);
 
-        FooterPlan plan = planFooter(mainWidth, rowCount > 1);
+        boolean reservePager = false;
+        FooterPlan plan = planFooter(mainWidth, false);
         int rows = 1;
-        for (int pass = 0; pass < 2; pass++) {
+        for (int pass = 0; pass < 4; pass++) {
             int rowsHeight = availHeight - CONTENT_TOP - previewBlockHeight - 4 - plan.height() - 8;
-            int maxByHeight = Math.max(1, rowsHeight / ROW_HEIGHT);
-            rows = Math.max(1, Math.min(MAX_ROWS, Math.min(maxByHeight, Math.max(1, rowCount))));
-            int pages = Math.max(1, (rowCount + rows - 1) / rows);
-            plan = planFooter(mainWidth, pages > 1);
+            rows = Math.max(1, Math.min(MAX_ROWS, rowsHeight / ROW_HEIGHT));
+            boolean needPager = MAX_ROWS > rows;
+            FooterPlan nextPlan = planFooter(mainWidth, needPager);
+            boolean settled = needPager == reservePager && nextPlan.height() == plan.height();
+            reservePager = needPager;
+            plan = nextPlan;
+            if (settled) {
+                break;
+            }
         }
-        visibleRows = rows;
-        pageCount = Math.max(1, (rowCount + visibleRows - 1) / visibleRows);
+        rowsPerPage = rows;
+        pageCount = Math.max(1, (rowCount + rowsPerPage - 1) / rowsPerPage);
         if (page < 0) {
             page = 0;
         }
         if (page >= pageCount) {
             page = pageCount - 1;
         }
-        rowOffset = page * visibleRows;
-        plan = planFooter(mainWidth, pageCount > 1);
+        rowOffset = page * rowsPerPage;
 
-        int naturalHeight = CONTENT_TOP + visibleRows * ROW_HEIGHT + previewBlockHeight + 4 + plan.height() + 8;
+        int naturalHeight = CONTENT_TOP + rowsPerPage * ROW_HEIGHT + previewBlockHeight + 4 + plan.height() + 8;
         panelHeight = Math.min(availHeight, Math.max(minHeightForTabs, naturalHeight));
         panelTop = (this.height - panelHeight) / 2;
 
@@ -129,7 +132,7 @@ public class HudConfigScreen extends Screen {
 
         int footerTop = panelTop + panelHeight - 8 - plan.height();
         addFooterButtons(plan, footerTop, mainWidth);
-        previewTop = panelTop + CONTENT_TOP + visibleRows * ROW_HEIGHT + 6;
+        previewTop = panelTop + CONTENT_TOP + rowsPerPage * ROW_HEIGHT + 6;
     }
 
     private static int rowCount(Category category) {
@@ -188,7 +191,7 @@ public class HudConfigScreen extends Screen {
     }
 
     private boolean isRowVisible(int globalRowIndex) {
-        return globalRowIndex >= rowOffset && globalRowIndex < rowOffset + visibleRows;
+        return globalRowIndex >= rowOffset && globalRowIndex < rowOffset + rowsPerPage;
     }
 
     private int visualRow(int globalRowIndex) {

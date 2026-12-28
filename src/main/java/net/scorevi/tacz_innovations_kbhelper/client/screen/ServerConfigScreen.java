@@ -89,9 +89,13 @@ public class ServerConfigScreen extends Screen {
 
         int tabCount = categories.size() + (scriptAddonPresent ? 1 : 0);
         int minHeightForTabs = CONTENT_TOP + tabCount * 22 + 6;
+        int maxEntryCount = 0;
+        for (ServerConfigCatalog.Category category : categories) {
+            maxEntryCount = Math.max(maxEntryCount, category.entries().size());
+        }
 
         int innerNoteWidth = Math.max(20, mainWidth - 24);
-        if (!loaded && !debugCategory) {
+        if (!loaded) {
             noteLines.addAll(ScreenUi.wrap(this.font, "Server config is not loaded - join a world to edit.", innerNoteWidth));
         }
         if (!scriptAddonPresent) {
@@ -100,36 +104,47 @@ public class ServerConfigScreen extends Screen {
         }
         int notesBlockHeight = noteLines.isEmpty() ? 0 : 4 + noteLines.size() * NOTE_LINE_HEIGHT;
 
+        int rowsCapacity = 1;
+        boolean reservePager = false;
+        FooterPlan plan = planFooter(mainWidth, false, true);
+        for (int pass = 0; pass < 4; pass++) {
+            int rowsHeight = availHeight - CONTENT_TOP - notesBlockHeight - 4 - plan.height() - 8;
+            rowsCapacity = Math.max(1, Math.min(8, rowsHeight / ROW_HEIGHT));
+            boolean needPager = maxEntryCount > rowsCapacity;
+            FooterPlan nextPlan = planFooter(mainWidth, needPager, true);
+            boolean settled = needPager == reservePager && nextPlan.height() == plan.height();
+            reservePager = needPager;
+            plan = nextPlan;
+            if (settled) {
+                break;
+            }
+        }
+        int finalRowsHeight = availHeight - CONTENT_TOP - notesBlockHeight - 4 - plan.height() - 8;
+        rowsCapacity = Math.max(1, Math.min(8, finalRowsHeight / ROW_HEIGHT));
+        boolean needPager = maxEntryCount > rowsCapacity;
+        if (needPager != reservePager) {
+            plan = planFooter(mainWidth, needPager, true);
+        }
+        maxVisibleRows = rowsCapacity;
+
+        int naturalHeight = CONTENT_TOP + rowsCapacity * ROW_HEIGHT + notesBlockHeight + 4 + plan.height() + 8;
+        panelHeight = Math.min(availHeight, Math.max(minHeightForTabs, naturalHeight));
+        panelTop = (this.height - panelHeight) / 2;
+        mainLeft = panelLeft + sidebarWidth;
+        mainRight = panelLeft + panelWidth;
+        int footerTop = panelTop + panelHeight - 8 - plan.height();
+        notesTop = panelTop + CONTENT_TOP + rowsCapacity * ROW_HEIGHT + 4;
+
+        addCategoryTabs();
+
         if (debugCategory) {
-            layoutDebugScreen(outer, availHeight, mainWidth, minHeightForTabs);
+            layoutDebugContent(mainWidth, footerTop, plan.height());
             return;
         }
 
         List<ServerConfigCatalog.Entry> entries = categories.get(categoryIndex).entries();
         int entryCount = entries.size();
-        FooterPlan plan = planFooter(mainWidth, entryCount > 1, true);
-        int rows = 1;
-        for (int pass = 0; pass < 2; pass++) {
-            int rowsHeight = availHeight - CONTENT_TOP - notesBlockHeight - 4 - plan.height() - 8;
-            int maxByHeight = Math.max(1, rowsHeight / ROW_HEIGHT);
-            rows = Math.max(1, Math.min(8, Math.min(maxByHeight, Math.max(1, entryCount))));
-            int pages = Math.max(1, (entryCount + rows - 1) / rows);
-            FooterPlan nextPlan = planFooter(mainWidth, pages > 1, true);
-            if (nextPlan.height() == plan.height() && nextPlan.rows().size() == plan.rows().size()) {
-                plan = nextPlan;
-                break;
-            }
-            plan = nextPlan;
-        }
-
-        maxVisibleRows = rows;
-        pageCount = Math.max(1, (entryCount + maxVisibleRows - 1) / maxVisibleRows);
-        plan = planFooter(mainWidth, pageCount > 1, true);
-        int rowsHeight = availHeight - CONTENT_TOP - notesBlockHeight - 4 - plan.height() - 8;
-        maxVisibleRows = Math.max(1, Math.min(8,
-                Math.min(Math.max(1, rowsHeight / ROW_HEIGHT), Math.max(1, entryCount))));
-        pageCount = Math.max(1, (entryCount + maxVisibleRows - 1) / maxVisibleRows);
-        plan = planFooter(mainWidth, pageCount > 1, true);
+        pageCount = Math.max(1, (entryCount + rowsCapacity - 1) / rowsCapacity);
         if (page < 0) {
             page = 0;
         }
@@ -137,40 +152,23 @@ public class ServerConfigScreen extends Screen {
             page = pageCount - 1;
         }
 
-        int naturalHeight = CONTENT_TOP + maxVisibleRows * ROW_HEIGHT + notesBlockHeight + 4 + plan.height() + 8;
-        panelHeight = Math.min(availHeight, Math.max(minHeightForTabs, naturalHeight));
-        panelTop = (this.height - panelHeight) / 2;
-        mainLeft = panelLeft + sidebarWidth;
-        mainRight = panelLeft + panelWidth;
-
-        addCategoryTabs();
-        int footerTop = panelTop + panelHeight - 8 - plan.height();
         addFooterButtons(plan, footerTop, mainWidth);
-
-        notesTop = panelTop + CONTENT_TOP + maxVisibleRows * ROW_HEIGHT + 4;
-        int start = page * maxVisibleRows;
-        int end = Math.min(entryCount, start + maxVisibleRows);
-        int mainWidthForRows = mainWidth;
+        int start = page * rowsCapacity;
+        int end = Math.min(entryCount, start + rowsCapacity);
         for (int i = start; i < end; i++) {
-            addEntryRow(i - start, entries.get(i), mainWidthForRows);
+            addEntryRow(i - start, entries.get(i), mainWidth);
         }
     }
 
-    private void layoutDebugScreen(int outer, int availHeight, int mainWidth, int minHeightForTabs) {
+    private void layoutDebugContent(int mainWidth, int footerTop, int footerHeight) {
         List<FormattedCharSequence> wrapped = ScreenUi.wrap(this.font,
                 "Force-rebuilds the wildcard addon loot table for this world using the saved server config. "
                         + "Takes ~10-15s (expect a brief freeze). New loot updates immediately; existing guns keep their serials.",
                 Math.max(20, mainWidth - 24));
-        FooterPlan plan = planFooter(mainWidth, false, false);
-        int maxDebugLines = Math.max(1, (availHeight - CONTENT_TOP - 34 - 12 - plan.height() - 8) / NOTE_LINE_HEIGHT);
+        int debugStartY = panelTop + CONTENT_TOP + 34;
+        int maxDebugLines = Math.max(1, (notesTop - debugStartY - 4) / NOTE_LINE_HEIGHT);
         debugLines.addAll(wrapped.subList(0, Math.min(wrapped.size(), maxDebugLines)));
-        int naturalHeight = CONTENT_TOP + 34 + debugLines.size() * NOTE_LINE_HEIGHT + 12 + plan.height() + 8;
-        panelHeight = Math.min(availHeight, Math.max(minHeightForTabs, naturalHeight));
-        panelTop = (this.height - panelHeight) / 2;
-        mainLeft = panelLeft + sidebarWidth;
-        mainRight = panelLeft + panelWidth;
 
-        addCategoryTabs();
         int buttonWidth = Math.min(170, Math.max(80, mainWidth - 24));
         Button rebuild = Button.builder(Component.literal(ScreenUi.fitText(this.font, "Rebuild Wildcard Loot", buttonWidth - 8)), button -> {
             try {
@@ -187,8 +185,10 @@ public class ServerConfigScreen extends Screen {
                 "Forces a full wildcard loot rebuild now (~10-15s freeze). Requires a loaded world.")));
         addRenderableWidget(rebuild);
 
-        int footerTop = panelTop + panelHeight - 8 - plan.height();
-        addFooterButtons(plan, footerTop, mainWidth);
+        int doneWidth = Math.min(80, Math.max(48, mainWidth - 12));
+        int doneY = footerTop + Math.max(0, footerHeight - ScreenUi.BUTTON_HEIGHT);
+        addRenderableWidget(Button.builder(Component.literal("Done"), button -> onClose())
+                .bounds(mainLeft + (mainWidth - doneWidth) / 2, doneY, doneWidth, ScreenUi.BUTTON_HEIGHT).build());
     }
 
     private void addCategoryTabs() {
@@ -387,7 +387,8 @@ public class ServerConfigScreen extends Screen {
                 graphics.drawString(this.font, line, mainLeft + 12, y, 0xA8A8A8);
                 y += NOTE_LINE_HEIGHT;
             }
-        } else if (!noteLines.isEmpty()) {
+        }
+        if (!noteLines.isEmpty()) {
             int y = notesTop;
             for (FormattedCharSequence line : noteLines) {
                 graphics.drawString(this.font, line, mainLeft + 12, y, 0xC0A070);
