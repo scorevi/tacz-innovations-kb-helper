@@ -1,6 +1,9 @@
 package net.scorevi.tacz_innovations_kbhelper.client;
 
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.scorevi.tacz_innovations_kbhelper.config.ClientConfig;
 import net.scorevi.tacz_innovations_kbhelper.core.GltSlotBorderTier;
@@ -12,6 +15,30 @@ import net.scorevi.tacz_innovations_kbhelper.nbt.GltSlotBorderNbtReader;
 public final class GltSlotBorderRenderer {
 
     private GltSlotBorderRenderer() {
+    }
+
+    public static void drawContainerSlotBorders(GuiGraphics graphics, AbstractContainerScreen<?> screen) {
+        try {
+            if (graphics == null || screen == null) {
+                return;
+            }
+            if (!ClientConfig.isGltSlotBorderEnabled()) {
+                return;
+            }
+            AbstractContainerMenu menu = screen.getMenu();
+            if (menu == null) {
+                return;
+            }
+            int guiLeft = screen.getGuiLeft();
+            int guiTop = screen.getGuiTop();
+            for (Slot slot : menu.slots) {
+                if (slot == null || !slot.isActive()) {
+                    continue;
+                }
+                drawSlotBorderForItem(graphics, guiLeft + slot.x, guiTop + slot.y, slot.getItem());
+            }
+        } catch (Throwable ignored) {
+        }
     }
 
     public static void drawSlotBorderForItem(GuiGraphics graphics, int itemX, int itemY, ItemStack stack) {
