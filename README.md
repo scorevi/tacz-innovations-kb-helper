@@ -1,8 +1,8 @@
 # TaCZ Innovations - KB Helper
 
-An optional companion mod for **TaCZ Innovations** on Minecraft 1.21.1 / NeoForge 21.1.x.
+A required companion mod for **TaCZ Innovations** on Minecraft 1.21.1 / NeoForge 21.1.x.
 
-It adds extra rewards and quality-of-life features on top of the TaCZ Innovations addon: fusion stat upgrades, capacity and handling bonuses, tiered loot, anvil hints, HUD readability options, and in-game settings screens. The addon's scripts work without this mod, and this mod works on its own for its companion-only features.
+It provides fusion stat upgrades, capacity and handling bonuses, tiered loot, anvil hints, HUD readability options, settings screens, and stability fixes. The TaCZ Innovations script addon requires this mod and disables itself when the companion is missing or outdated.
 
 ## What it adds
 
@@ -21,7 +21,7 @@ It adds extra rewards and quality-of-life features on top of the TaCZ Innovation
 - NeoForge `21.1.x`
 - Java `21`
 - TaCZ `1.2.0` or newer (tested with `1.2.0-hotfix2`)
-- TaCZ Innovations script addon (optional; needed for fusion bonuses and tiered loot)
+- TaCZ Innovations script addon (required; install the matching companion and addon versions)
 
 ## Installation
 

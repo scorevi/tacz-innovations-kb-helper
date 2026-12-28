@@ -11,6 +11,7 @@ import net.scorevi.tacz_innovations_kbhelper.client.GltSlotBorderLayer;
 import net.scorevi.tacz_innovations_kbhelper.client.screen.ClientConfigScreenRegistrar;
 import net.scorevi.tacz_innovations_kbhelper.config.ClientConfig;
 import net.scorevi.tacz_innovations_kbhelper.config.Config;
+import net.scorevi.tacz_innovations_kbhelper.core.CompanionContract;
 import net.scorevi.tacz_innovations_kbhelper.util.AttachmentDataUtilsTargetCheck;
 import net.scorevi.tacz_innovations_kbhelper.util.HudOverlayTargetCheck;
 import net.scorevi.tacz_innovations_kbhelper.util.ImmutableStatTargetCheck;
@@ -36,7 +37,7 @@ public class TaczInnovationsKBHelper {
             modContainer.getEventBus().addListener(RegisterGuiLayersEvent.class, GltSlotBorderLayer::registerGuiLayers);
         }
         modContainer.getEventBus().addListener(FMLCommonSetupEvent.class, this::onCommonSetup);
-        LOGGER.info("TaCZ Innovations KB Helper initializing");
+        LOGGER.info("TaCZ Innovations KB Helper initializing (contract API v{})", CompanionContract.getApiVersion());
     }
 
     private void onCommonSetup(FMLCommonSetupEvent event) {
