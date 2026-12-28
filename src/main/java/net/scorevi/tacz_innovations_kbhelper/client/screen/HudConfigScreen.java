@@ -258,10 +258,10 @@ public class HudConfigScreen extends Screen {
             int innerTop = slotTop + 1;
             int innerRight = innerLeft + 16;
             int innerBottom = innerTop + 16;
-            graphics.fill(innerLeft - 1, innerTop - 1, innerRight + 1, innerTop, color);
-            graphics.fill(innerLeft - 1, innerBottom, innerRight + 1, innerBottom + 1, color);
-            graphics.fill(innerLeft - 1, innerTop, innerLeft, innerBottom, color);
-            graphics.fill(innerRight, innerTop, innerRight + 1, innerBottom, color);
+            graphics.fill(innerLeft, innerTop, innerRight, innerTop + 1, color);
+            graphics.fill(innerLeft, innerBottom - 1, innerRight, innerBottom, color);
+            graphics.fill(innerLeft, innerTop + 1, innerLeft + 1, innerBottom - 1, color);
+            graphics.fill(innerRight - 1, innerTop + 1, innerRight, innerBottom - 1, color);
         }
     }
 

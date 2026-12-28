@@ -91,10 +91,10 @@ public final class GltSlotBorderRenderer {
     }
 
     private static void drawSlotBorder(GuiGraphics graphics, int itemX, int itemY, int color) {
-        int left = itemX - 1;
-        int top = itemY - 1;
-        int right = itemX + 17;
-        int bottom = itemY + 17;
+        int left = itemX;
+        int top = itemY;
+        int right = itemX + 16;
+        int bottom = itemY + 16;
         graphics.fill(left, top, right, top + 1, color);
         graphics.fill(left, bottom - 1, right, bottom, color);
         graphics.fill(left, top + 1, left + 1, bottom - 1, color);
