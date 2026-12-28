@@ -2,9 +2,9 @@
 
 The **required** companion mod for **TaCZ Innovations** on Minecraft 1.21.1 / NeoForge 21.1.x.
 
-It provides fusion stat upgrades, capacity and handling bonuses, tiered loot, anvil hints, HUD readability options, responsive settings screens, enchantment stability fixes, and the runtime hooks the TaCZ Innovations script addon depends on. The script addon performs a contract-version startup check (`CompanionContract` API v1, current release `0.2.28`) and disables itself with one clear error if this mod is missing or outdated.
+It provides fusion stat upgrades, capacity and handling bonuses, tiered loot, anvil hints, HUD readability options, responsive settings screens, enchantment stability fixes, and the runtime hooks the TaCZ Innovations script addon depends on. The script addon performs a contract-version startup check (`CompanionContract` API v1, current release `0.2.29`) and disables itself with one clear error if this mod is missing or outdated.
 
-When this mod is installed without the script addon (or with outdated scripts), script-only settings sections are hidden automatically, stored values remain preserved, companion-only settings remain usable, and a single info log reports the state.
+When this mod is installed without the script addon (or with outdated scripts), script-only settings sections are hidden automatically, stored values remain preserved, companion-only settings remain usable (including the Slot Borders tab, which shows a note that new tiered items will not be generated), and a single info log reports the state.
 
 ## What it adds
 
@@ -15,7 +15,7 @@ When this mod is installed without the script addon (or with outdated scripts), 
 - **Anvil hints:** blocked anvil combinations show a short reason above the anvil before you take the result.
 - **Enchantment stability:** stale enchantment references are canonicalized during network sync and accepted on save when the live registry has the same key, preventing `Failed to encode packet` / `Failed to save` disconnects after data reloads without rewriting your items.
 - **HUD options:** optional readability tweaks for ammo display text, shadows, and backdrop colors.
-- **Slot border options:** optional colored borders around inventory/container slots and the HUD hotbar for tiered loot guns and attachments (UF/PF and A-UF/A-PF), with per-tier colors and thickness.
+- **Slot border options:** optional colored borders around inventory/container slots and the HUD hotbar for tiered loot guns and attachments (UF/PF and A-UF/A-PF), with per-tier colors and thickness. Slot borders render from existing item tier markers; when the script addon is missing or outdated, the Slot Borders tab shows a small note that new tiered items will not be generated while existing tiered items still show borders.
 - **In-game settings:** responsive server and client settings screens with a fixed layout across tabs, including server settings when in-world.
 
 ## Requirements
@@ -30,7 +30,7 @@ The companion can run without the KubeJS script addon: companion-only client HUD
 
 **For the full TaCZ Innovations addon:**
 - KubeJS `2101.7.x`
-- **TaCZ Innovations script addon** — install matching versions of both the companion and the addon. The script addon requires this companion and disables itself if the companion is missing or outdated. Supported platform is Minecraft 1.21.1 NeoForge + TaCZ 1.2.x LTS; no backports are planned.
+- **TaCZ Innovations script addon** â€” install matching versions of both the companion and the addon. The script addon requires this companion and disables itself if the companion is missing or outdated. Supported platform is Minecraft 1.21.1 NeoForge + TaCZ 1.2.x LTS; no backports are planned.
 
 ## Installation
 
@@ -40,15 +40,15 @@ The bundled TaCZ Innovations archive includes everything:
 
 ```text
 mods/
-└─ tacz_innovations_kbhelper-0.2.28.jar
+â””â”€ tacz_innovations_kbhelper-0.2.29.jar
 kubejs/
-└─ server_scripts/
-   └─ [TaCZ Innovations]/
-      ├─ tacz_central.js
-      ├─ tacz_mob_ammo_drops.js
-      ├─ tacz_ammo_fusion.js
-      └─ tacz_compats/
-         └─ tacz_ali_compat.js
+â””â”€ server_scripts/
+   â””â”€ [TaCZ Innovations]/
+      â”œâ”€ tacz_central.js
+      â”œâ”€ tacz_mob_ammo_drops.js
+      â”œâ”€ tacz_ammo_fusion.js
+      â””â”€ tacz_compats/
+         â””â”€ tacz_ali_compat.js
 INSTALL.txt
 ```
 
@@ -67,7 +67,7 @@ To use the companion **standalone**, install only this companion jar in `mods/`;
 ### Upgrading from a TaCZ Innovations v1.0.0 install
 
 - Delete the old `[TaCZ Innovations]/` folder entirely before copying the new one; old v1 scripts (`tacz_kitbash_fusion.js`, `tacz_wildcard_loot.js`, old enchantment-repair compat scripts) must not remain.
-- v1 did not use this companion mod — install the matching companion before rejoining. Existing enchanted/AMR items are protected by the companion's save/sync fixes.
+- v1 did not use this companion mod â€” install the matching companion before rejoining. Existing enchanted/AMR items are protected by the companion's save/sync fixes.
 - Custom config values from old scripts are not migrated automatically; copy them into the new config blocks.
 - Existing items and worlds migrate automatically with no reset; new companion bonuses roll on the next fusion.
 
@@ -94,3 +94,4 @@ Updating the companion or addon while a world is open requires a full game resta
 - **GitHub:** distributed as part of the bundled TaCZ Innovations archive together with `INSTALL.txt`.
 - **CurseForge:** distributed as a separate companion project alongside the separate TaCZ Innovations script package; the addon lists this project as a required dependency, and the CurseForge archives omit instruction files.
 - Licensed under the **GNU General Public License v3.0 (GPL-3.0)**. See <https://www.gnu.org/licenses/gpl-3.0.html> for the full license text.
+

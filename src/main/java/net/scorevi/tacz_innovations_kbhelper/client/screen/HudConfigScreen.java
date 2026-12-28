@@ -34,6 +34,8 @@ public class HudConfigScreen extends Screen {
     private final List<LabelRow> labelRows = new ArrayList<>();
     private final List<SwatchRow> swatchRows = new ArrayList<>();
     private final List<FormattedCharSequence> previewDescriptionLines = new ArrayList<>();
+    private final List<FormattedCharSequence> scriptStatusLines = new ArrayList<>();
+    private boolean scriptAddonPresent;
 
     private int panelLeft;
     private int panelTop;
@@ -43,6 +45,7 @@ public class HudConfigScreen extends Screen {
     private int mainLeft;
     private int mainRight;
     private int previewTop;
+    private int scriptStatusTop;
     private int page;
     private int pageCount = 1;
     private int rowsPerPage = 1;
@@ -61,7 +64,9 @@ public class HudConfigScreen extends Screen {
         labelRows.clear();
         swatchRows.clear();
         previewDescriptionLines.clear();
+        scriptStatusLines.clear();
         pageLabelX = -1;
+        scriptAddonPresent = ScriptAddonPresence.isScriptAddonPresent();
 
         int outer = ScreenUi.OUTER_MARGIN;
         int availHeight = Math.max(120, this.height - outer * 2);
@@ -78,13 +83,19 @@ public class HudConfigScreen extends Screen {
 
         previewDescriptionLines.addAll(ScreenUi.wrap(this.font,
                 "Client-side display options; HUD tweaks apply while enabled.", Math.max(20, mainWidth - 28)));
+        if (!scriptAddonPresent) {
+            scriptStatusLines.addAll(ScreenUi.wrap(this.font,
+                    "TaCZ Innovations scripts not detected or outdated - new tiered items will not be generated; slot borders still show on existing tiered items.",
+                    Math.max(20, mainWidth - 28)));
+        }
         int previewBlockHeight = 6 + Math.max(PREVIEW_HEIGHT, previewDescriptionLines.size() * LINE_HEIGHT);
+        int scriptStatusHeight = scriptStatusLines.isEmpty() ? 0 : 4 + scriptStatusLines.size() * LINE_HEIGHT;
 
         boolean reservePager = false;
         FooterPlan plan = planFooter(mainWidth, false);
         int rows = 1;
         for (int pass = 0; pass < 4; pass++) {
-            int rowsHeight = availHeight - CONTENT_TOP - previewBlockHeight - 4 - plan.height() - 8;
+            int rowsHeight = availHeight - CONTENT_TOP - previewBlockHeight - scriptStatusHeight - 4 - plan.height() - 8;
             rows = Math.max(1, Math.min(MAX_ROWS, rowsHeight / ROW_HEIGHT));
             boolean needPager = MAX_ROWS > rows;
             FooterPlan nextPlan = planFooter(mainWidth, needPager);
@@ -105,7 +116,7 @@ public class HudConfigScreen extends Screen {
         }
         rowOffset = page * rowsPerPage;
 
-        int naturalHeight = CONTENT_TOP + rowsPerPage * ROW_HEIGHT + previewBlockHeight + 4 + plan.height() + 8;
+        int naturalHeight = CONTENT_TOP + rowsPerPage * ROW_HEIGHT + previewBlockHeight + scriptStatusHeight + 4 + plan.height() + 8;
         panelHeight = Math.min(availHeight, Math.max(minHeightForTabs, naturalHeight));
         panelTop = (this.height - panelHeight) / 2;
 
@@ -133,6 +144,7 @@ public class HudConfigScreen extends Screen {
         int footerTop = panelTop + panelHeight - 8 - plan.height();
         addFooterButtons(plan, footerTop, mainWidth);
         previewTop = panelTop + CONTENT_TOP + rowsPerPage * ROW_HEIGHT + 6;
+        scriptStatusTop = previewTop + (previewBlockHeight - 6) + 4;
     }
 
     private static int rowCount(Category category) {
@@ -395,6 +407,13 @@ public class HudConfigScreen extends Screen {
             }
         } else if (category == Category.SLOT_BORDERS) {
             drawSlotBorderPreview(graphics, previewLeft, previewTop, previewWidth);
+            if (!scriptStatusLines.isEmpty()) {
+                int y = scriptStatusTop;
+                for (FormattedCharSequence line : scriptStatusLines) {
+                    graphics.drawString(this.font, line, previewLeft, y, 0xC0A070);
+                    y += LINE_HEIGHT;
+                }
+            }
         } else {
             drawHudPreview(graphics, previewLeft, previewTop, previewWidth, PREVIEW_HEIGHT);
         }
