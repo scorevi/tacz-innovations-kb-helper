@@ -20,12 +20,17 @@ When this mod is installed without the script addon (or with outdated scripts), 
 
 ## Requirements
 
+**For the companion mod itself (standalone):**
 - Minecraft `1.21.1`
 - NeoForge `21.1.x`
 - Java `21`
-- KubeJS `2101.7.x`
 - TaCZ `1.2.0` or newer (tested with `1.2.0-hotfix2`)
-- **TaCZ Innovations script addon (required)** — install matching versions of both the companion and the addon. Supported platform is Minecraft 1.21.1 NeoForge + TaCZ 1.2.x LTS; no backports are planned.
+
+The companion can run without the KubeJS script addon: companion-only client HUD settings and server cap settings remain available while script-only categories and the Debug tab are hidden automatically. Existing item bonuses from earlier script sessions still apply. KubeJS and the script addon are only needed for the full TaCZ Innovations addon experience (fusion/loot/tier systems).
+
+**For the full TaCZ Innovations addon:**
+- KubeJS `2101.7.x`
+- **TaCZ Innovations script addon** — install matching versions of both the companion and the addon. The script addon requires this companion and disables itself if the companion is missing or outdated. Supported platform is Minecraft 1.21.1 NeoForge + TaCZ 1.2.x LTS; no backports are planned.
 
 ## Installation
 
@@ -56,6 +61,8 @@ INSTALL.txt
 ### CurseForge (separate downloads)
 
 The addon script package and this companion mod are published as separate CurseForge downloads. Install the companion jar in `mods/` and the script package in `kubejs/server_scripts/`; keep both versions matched. The addon project declares this companion project as a **required dependency**, so the CurseForge App can resolve both together when both projects are available there. Installation steps are kept on the CurseForge project/file descriptions rather than as an instructions file inside the CF archives.
+
+To use the companion **standalone**, install only this companion jar in `mods/`; KubeJS and the script addon are not required for its companion-only features, and script-only settings stay hidden.
 
 ### Upgrading from a TaCZ Innovations v1.0.0 install
 
