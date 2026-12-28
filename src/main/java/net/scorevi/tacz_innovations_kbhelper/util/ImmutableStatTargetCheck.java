@@ -49,6 +49,27 @@ public final class ImmutableStatTargetCheck {
                             "com.tacz.guns.resource.modifier.AttachmentCacheProperty",
                             "com.tacz.guns.resource.index.CommonGunIndex"
                     }, "void");
+            verify(logger, "GunPropertyDiagrams", "lambda$draw$2", true,
+                    new String[]{
+                            "net.minecraft.world.item.ItemStack",
+                            "com.tacz.guns.resource.pojo.data.gun.GunData",
+                            "com.tacz.guns.resource.modifier.AttachmentCacheProperty",
+                            "int",
+                            "int",
+                            "int",
+                            "net.minecraft.client.gui.GuiGraphics",
+                            "net.minecraft.client.gui.Font",
+                            "int",
+                            "int[]",
+                            "int",
+                            "int",
+                            "int",
+                            "int",
+                            "int",
+                            "int",
+                            "java.lang.String",
+                            "com.tacz.guns.api.modifier.IAttachmentModifier"
+                    }, "void");
             verify(logger, "GunItemRendererWrapper", "getPutAwayTime", false,
                     new String[]{"net.minecraft.world.item.ItemStack"}, "long");
         }
@@ -93,6 +114,10 @@ public final class ImmutableStatTargetCheck {
         Class<?> primitive = PRIMITIVES.get(name);
         if (primitive != null) {
             return primitive;
+        }
+        if (name.endsWith("[]")) {
+            Class<?> component = resolveType(name.substring(0, name.length() - 2));
+            return java.lang.reflect.Array.newInstance(component, 0).getClass();
         }
         return Class.forName(name);
     }
