@@ -20,7 +20,8 @@
                    "client.GunPropertyDiagramsMixin",
                    "client.GunItemRendererWrapperMixin",
                    "client.HudOverlayMixin",
-                   "client.GuiSlotBorderMixin"
+                   "client.GuiSlotBorderMixin",
+                   "client.AbstractContainerScreenSlotBorderMixin"
                ],
     "injectors":  {
                       "defaultRequire":  1

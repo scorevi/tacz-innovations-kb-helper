@@ -23,6 +23,6 @@ public abstract class GuiSlotBorderMixin {
     private void taczInnovationsKbHelper$drawGltHotbarSlotBorder(
             GuiGraphics guiGraphics, int x, int y, DeltaTracker deltaTracker,
             Player player, ItemStack stack, int seed, CallbackInfo ci) {
-        GltSlotBorderRenderer.drawHotbarSlotBorder(guiGraphics, x, y, stack);
+        GltSlotBorderRenderer.drawSlotBorderForItem(guiGraphics, x, y, stack);
     }
 }

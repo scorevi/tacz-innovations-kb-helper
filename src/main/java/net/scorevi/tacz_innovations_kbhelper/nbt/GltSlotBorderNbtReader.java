@@ -38,6 +38,14 @@ public final class GltSlotBorderNbtReader {
                 return GltSlotBorderTier.NONE;
             }
             CompoundTag root = customData.copyTag();
+            return resolveRoot(root);
+        } catch (Throwable ignored) {
+        }
+        return GltSlotBorderTier.NONE;
+    }
+
+    public static GltSlotBorderTier resolveRoot(CompoundTag root) {
+        try {
             if (root == null || root.isEmpty()) {
                 return GltSlotBorderTier.NONE;
             }
