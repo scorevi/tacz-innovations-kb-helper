@@ -24,6 +24,11 @@ public final class ClientConfig {
     public static final String HUD_DUMMY_AMMO_COLOR_KEY = "dummyAmmoColor";
     public static final String HUD_RESERVE_AMMO_COLOR_KEY = "reserveAmmoColor";
     public static final String HUD_SEPARATOR_COLOR_KEY = "separatorColor";
+    public static final String GLT_SLOT_BORDER_ENABLED_KEY = "gltSlotBorderEnabled";
+    public static final String GLT_UF_GUN_BORDER_COLOR_KEY = "gltUfGunBorderColor";
+    public static final String GLT_PF_GUN_BORDER_COLOR_KEY = "gltPfGunBorderColor";
+    public static final String GLT_UF_ATTACHMENT_BORDER_COLOR_KEY = "gltUfAttachmentBorderColor";
+    public static final String GLT_PF_ATTACHMENT_BORDER_COLOR_KEY = "gltPfAttachmentBorderColor";
 
     public static final ModConfigSpec.BooleanValue ENABLE_HUD_READABILITY_TWEAKS;
     public static final ModConfigSpec.BooleanValue HUD_FORCE_TEXT_SHADOW;
@@ -35,6 +40,11 @@ public final class ClientConfig {
     public static final ModConfigSpec.ConfigValue<String> HUD_DUMMY_AMMO_COLOR;
     public static final ModConfigSpec.ConfigValue<String> HUD_RESERVE_AMMO_COLOR;
     public static final ModConfigSpec.ConfigValue<String> HUD_SEPARATOR_COLOR;
+    public static final ModConfigSpec.BooleanValue GLT_SLOT_BORDER_ENABLED;
+    public static final ModConfigSpec.ConfigValue<String> GLT_UF_GUN_BORDER_COLOR;
+    public static final ModConfigSpec.ConfigValue<String> GLT_PF_GUN_BORDER_COLOR;
+    public static final ModConfigSpec.ConfigValue<String> GLT_UF_ATTACHMENT_BORDER_COLOR;
+    public static final ModConfigSpec.ConfigValue<String> GLT_PF_ATTACHMENT_BORDER_COLOR;
 
     public static final ModConfigSpec SPEC;
 
@@ -98,6 +108,27 @@ public final class ClientConfig {
                 .comment("Default is #FFFFFF. Empty or invalid values fall back to the default.")
                 .comment(LIVE_RELOAD_NOTE)
                 .define(HUD_SEPARATOR_COLOR_KEY, "#FFFFFF");
+        GLT_SLOT_BORDER_ENABLED = builder
+                .comment("Slot borders: draws a colored border around container/inventory slots and the HUD hotbar for tiered loot guns or attachments.")
+                .comment("Client-only visual change; does not alter game data. Default is false.")
+                .comment(LIVE_RELOAD_NOTE)
+                .define(GLT_SLOT_BORDER_ENABLED_KEY, false);
+        GLT_UF_GUN_BORDER_COLOR = builder
+                .comment("Slot borders: color for UF gun slots. Format: #RRGGBB or #AARRGGBB. Default is #FF55FFFF (aqua).")
+                .comment(LIVE_RELOAD_NOTE)
+                .define(GLT_UF_GUN_BORDER_COLOR_KEY, "#FF55FFFF");
+        GLT_PF_GUN_BORDER_COLOR = builder
+                .comment("Slot borders: color for PF gun slots. Format: #RRGGBB or #AARRGGBB. Default is #FFFF55FF (light purple).")
+                .comment(LIVE_RELOAD_NOTE)
+                .define(GLT_PF_GUN_BORDER_COLOR_KEY, "#FFFF55FF");
+        GLT_UF_ATTACHMENT_BORDER_COLOR = builder
+                .comment("Slot borders: color for A-UF attachment slots. Format: #RRGGBB or #AARRGGBB. Default is #FF00AAAA (dark aqua).")
+                .comment(LIVE_RELOAD_NOTE)
+                .define(GLT_UF_ATTACHMENT_BORDER_COLOR_KEY, "#FF00AAAA");
+        GLT_PF_ATTACHMENT_BORDER_COLOR = builder
+                .comment("Slot borders: color for A-PF attachment slots. Format: #RRGGBB or #AARRGGBB. Default is #FFAA00AA (dark purple).")
+                .comment(LIVE_RELOAD_NOTE)
+                .define(GLT_PF_ATTACHMENT_BORDER_COLOR_KEY, "#FFAA00AA");
         SPEC = builder.build();
     }
 
@@ -204,6 +235,39 @@ public final class ClientConfig {
                 HudClientConfigParser.Values::separatorColor);
     }
 
+    public static boolean isGltSlotBorderEnabled() {
+        refreshLiveValuesIfNeeded();
+        HudClientConfigParser.Values live = liveValues;
+        if (live != null) {
+            Boolean value = live.gltSlotBorderEnabled();
+            return value != null ? value : false;
+        }
+        if (SPEC == null || !SPEC.isLoaded()) {
+            return false;
+        }
+        return GLT_SLOT_BORDER_ENABLED.get();
+    }
+
+    public static int getGltUfGunBorderColor() {
+        return getLiveColor(GLT_UF_GUN_BORDER_COLOR, HudPalette.DEFAULT_GLT_UF_GUN_BORDER_COLOR,
+                HudClientConfigParser.Values::gltUfGunBorderColor);
+    }
+
+    public static int getGltPfGunBorderColor() {
+        return getLiveColor(GLT_PF_GUN_BORDER_COLOR, HudPalette.DEFAULT_GLT_PF_GUN_BORDER_COLOR,
+                HudClientConfigParser.Values::gltPfGunBorderColor);
+    }
+
+    public static int getGltUfAttachmentBorderColor() {
+        return getLiveColor(GLT_UF_ATTACHMENT_BORDER_COLOR, HudPalette.DEFAULT_GLT_UF_ATTACHMENT_BORDER_COLOR,
+                HudClientConfigParser.Values::gltUfAttachmentBorderColor);
+    }
+
+    public static int getGltPfAttachmentBorderColor() {
+        return getLiveColor(GLT_PF_ATTACHMENT_BORDER_COLOR, HudPalette.DEFAULT_GLT_PF_ATTACHMENT_BORDER_COLOR,
+                HudClientConfigParser.Values::gltPfAttachmentBorderColor);
+    }
+
     private static int getLiveColor(ModConfigSpec.ConfigValue<String> specValue, int defaultColor,
                                     java.util.function.Function<HudClientConfigParser.Values, String> extractor) {
         refreshLiveValuesIfNeeded();
@@ -267,6 +331,28 @@ public final class ClientConfig {
         setHudRgbColor(HUD_SEPARATOR_COLOR_KEY, HUD_SEPARATOR_COLOR, rgb);
     }
 
+    public static void setGltSlotBorderEnabled(boolean enabled) {
+        if (writeHudValue(GLT_SLOT_BORDER_ENABLED_KEY, Boolean.toString(enabled))) {
+            syncSpecBoolean(GLT_SLOT_BORDER_ENABLED, enabled);
+        }
+    }
+
+    public static void setGltUfGunBorderColor(int argb) {
+        setGltArgbColor(GLT_UF_GUN_BORDER_COLOR_KEY, GLT_UF_GUN_BORDER_COLOR, argb);
+    }
+
+    public static void setGltPfGunBorderColor(int argb) {
+        setGltArgbColor(GLT_PF_GUN_BORDER_COLOR_KEY, GLT_PF_GUN_BORDER_COLOR, argb);
+    }
+
+    public static void setGltUfAttachmentBorderColor(int argb) {
+        setGltArgbColor(GLT_UF_ATTACHMENT_BORDER_COLOR_KEY, GLT_UF_ATTACHMENT_BORDER_COLOR, argb);
+    }
+
+    public static void setGltPfAttachmentBorderColor(int argb) {
+        setGltArgbColor(GLT_PF_ATTACHMENT_BORDER_COLOR_KEY, GLT_PF_ATTACHMENT_BORDER_COLOR, argb);
+    }
+
     public static void resetHudDefaults() {
         setHudReadabilityTweaks(false);
         setHudForceTextShadow(true);
@@ -278,10 +364,22 @@ public final class ClientConfig {
         setHudDummyAmmoColor(HudPalette.DEFAULT_DUMMY_AMMO_COLOR);
         setHudReserveAmmoColor(HudPalette.DEFAULT_RESERVE_AMMO_COLOR);
         setHudSeparatorColor(HudPalette.DEFAULT_SEPARATOR_COLOR);
+        setGltSlotBorderEnabled(false);
+        setGltUfGunBorderColor(HudPalette.DEFAULT_GLT_UF_GUN_BORDER_COLOR);
+        setGltPfGunBorderColor(HudPalette.DEFAULT_GLT_PF_GUN_BORDER_COLOR);
+        setGltUfAttachmentBorderColor(HudPalette.DEFAULT_GLT_UF_ATTACHMENT_BORDER_COLOR);
+        setGltPfAttachmentBorderColor(HudPalette.DEFAULT_GLT_PF_ATTACHMENT_BORDER_COLOR);
     }
 
     private static void setHudRgbColor(String key, ModConfigSpec.ConfigValue<String> specValue, int rgb) {
         String hex = String.format("#%06X", rgb & 0xFFFFFF);
+        if (writeHudValue(key, "\"" + hex + "\"")) {
+            syncSpecString(specValue, hex);
+        }
+    }
+
+    private static void setGltArgbColor(String key, ModConfigSpec.ConfigValue<String> specValue, int argb) {
+        String hex = String.format("#%08X", argb);
         if (writeHudValue(key, "\"" + hex + "\"")) {
             syncSpecString(specValue, hex);
         }

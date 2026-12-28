@@ -12,6 +12,7 @@ It adds extra rewards and quality-of-life features on top of the TaCZ Innovation
 - **Dynamic wildcard loot:** new containers receive wildcard loot immediately, without waiting for a restart.
 - **Anvil hints:** blocked anvil combinations show a short reason above the anvil before you take the result.
 - **HUD options:** optional readability tweaks for ammo display text, shadows, and backdrop colors.
+- **Slot border options:** optional colored borders around inventory/container slots and the HUD hotbar for tiered loot guns and attachments (UF/PF and A-UF/A-PF), with per-tier colors.
 - **In-game settings:** edit companion server and client settings from the mod menu, including server settings when hosting.
 
 ## Requirements
@@ -34,7 +35,7 @@ Updating the companion while a world is open requires a game restart before chan
 ## Settings
 
 - **Server settings** are available from the companion's settings screen. Options controlled by the TaCZ Innovations scripts are shown only while the script addon is installed.
-- **Client settings** cover HUD readability and are saved to the client config file.
+- **Client settings** cover HUD readability and optional loot slot borders, and are saved to the client config file.
 - Changes to settings take effect on the next reload or world restart where required.
 
 ## Compatibility
