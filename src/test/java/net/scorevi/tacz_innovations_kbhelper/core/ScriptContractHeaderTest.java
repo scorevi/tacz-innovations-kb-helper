@@ -13,7 +13,7 @@ class ScriptContractHeaderTest {
 
     private static List<String> scriptHeader(int apiVersion) {
         List<String> lines = new ArrayList<>();
-        lines.add("// [TaCZ Innovations] 2.0.0-dev.140 | tacz_central.js (compiled from 49 modules)");
+        lines.add("// [TaCZ Innovations] 2.0.0-dev.140 | tacz_core.js (compiled from 49 modules)");
         lines.add("(() => {");
         lines.add("const VERSION = \"2.0.0-dev.140\"");
         lines.add("const KB_COMPANION_MOD_ID = \"tacz_innovations_kbhelper\"");

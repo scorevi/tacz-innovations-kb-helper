@@ -26,7 +26,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * <p>While a server/connection is active, trusts the in-memory handshake flag set by KubeJS
  * (remote clients stay hidden because KubeJS runs server-side and server config editing is
  * disabled there). On the title screen, falls back to a bounded filesystem scan for the
- * compiled {@code tacz_central.js} banner, requiring the {@code kubejs} mod to be loaded and
+ * compiled {@code tacz_core.js} banner, requiring the {@code kubejs} mod to be loaded and
  * the script's {@code KB_COMPANION_API_VERSION} to match {@link CompanionContract#API_VERSION}.
  * Intentionally uncached; callers evaluate once per screen instance.</p>
  */
@@ -35,7 +35,7 @@ public final class ScriptAddonPresence {
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final AtomicBoolean ABSENCE_LOGGED = new AtomicBoolean(false);
     private static final String KUBEJS_MOD_ID = "kubejs";
-    private static final String BUNDLE_FILE_NAME = "tacz_central.js";
+    private static final String BUNDLE_FILE_NAME = "tacz_core.js";
     private static final int MAX_SCAN_DEPTH = 4;
     private static final int MAX_SCAN_FILES = 256;
 
