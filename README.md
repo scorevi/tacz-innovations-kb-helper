@@ -2,7 +2,7 @@
 
 The **required** companion mod for **TaCZ Innovations** on Minecraft 1.21.1 / NeoForge 21.1.x.
 
-It provides fusion stat upgrades, capacity and handling bonuses, tiered loot, anvil hints, HUD readability options, responsive settings screens, enchantment stability fixes, and the runtime hooks the TaCZ Innovations script addon depends on. The script addon performs a contract-version startup check (`CompanionContract` API v1, current release `0.2.30`) and disables itself with one clear error if this mod is missing or outdated.
+It provides fusion stat upgrades, capacity and handling bonuses, tiered loot, anvil hints, HUD readability options, responsive settings screens, enchantment stability fixes, and the runtime hooks the TaCZ Innovations script addon depends on. The script addon performs a contract-version startup check (`CompanionContract` API v1, current release `0.2.31`) and disables itself with one clear error if this mod is missing or outdated.
 
 When this mod is installed without the script addon (or with outdated scripts), script-only settings sections are hidden automatically, stored values remain preserved, companion-only settings remain usable (including the Slot Borders tab, which shows a note that new tiered items will not be generated), and a single info log reports the state.
 
@@ -24,7 +24,7 @@ When this mod is installed without the script addon (or with outdated scripts), 
 - Minecraft `1.21.1`
 - NeoForge `21.1.x`
 - Java `21`
-- TaCZ `1.2.0` or newer (tested with `1.2.0-hotfix2`)
+- TaCZ `1.2.0` or newer (1.2.x LTS; tested with `1.2.0-hotfix2`)
 
 The companion can run without the KubeJS script addon: companion-only client HUD settings and server cap settings remain available while script-only categories and the Debug tab are hidden automatically. Existing item bonuses from earlier script sessions still apply. KubeJS and the script addon are only needed for the full TaCZ Innovations addon experience (fusion/loot/tier systems).
 
@@ -40,7 +40,7 @@ The bundled TaCZ Innovations archive includes everything:
 
 ```text
 mods/
-â””â”€ tacz_innovations_kbhelper-0.2.30.jar
+â””â”€ tacz_innovations_kbhelper-0.2.31.jar
 kubejs/
 â””â”€ server_scripts/
    â””â”€ [TaCZ Innovations]/
