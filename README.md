@@ -2,7 +2,7 @@
 
 A required companion mod for **TaCZ Innovations** on Minecraft 1.21.1 / NeoForge 21.1.x.
 
-It provides fusion stat upgrades, capacity and handling bonuses, tiered loot, anvil hints, HUD readability options, settings screens, and stability fixes. The TaCZ Innovations script addon requires this mod and disables itself when the companion is missing or outdated.
+It provides fusion stat upgrades, capacity and handling bonuses, tiered loot, anvil hints, HUD readability options, settings screens, and stability fixes. The TaCZ Innovations script addon requires this mod and disables itself when the companion is missing or outdated. When this mod is installed without the script addon, script-only settings sections are hidden automatically and companion-only settings remain usable.
 
 ## What it adds
 

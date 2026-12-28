@@ -266,6 +266,15 @@ public class ServerConfigScreen extends Screen {
             graphics.drawString(this.font, note, mainLeft + 16,
                     panelTop + CONTENT_TOP + maxVisibleRows * ROW_HEIGHT + 8, 0xC0A070);
         }
+        if (!scriptAddonPresent) {
+            String note = "TaCZ Innovations scripts not detected or outdated - script-only sections are hidden.";
+            List<FormattedCharSequence> lines = this.font.split(Component.literal(note), mainWidth - 32);
+            int y = panelTop + CONTENT_TOP + maxVisibleRows * ROW_HEIGHT + (loaded ? 8 : 20);
+            for (int i = 0; i < lines.size() && i < 2; i++) {
+                graphics.drawString(this.font, lines.get(i), mainLeft + 16, y, 0xC0A070);
+                y += 10;
+            }
+        }
         if (debugCategory) {
             String debugNote = "Force-rebuilds the wildcard addon loot table for this world using the saved server config. "
                     + "Takes ~10-15s (expect a brief freeze). New loot updates immediately; existing guns keep their serials.";

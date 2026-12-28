@@ -56,7 +56,7 @@ public class KbConfigHomeScreen extends Screen {
         drawDescription(graphics, "Text shadow, backdrop, HUD colors, and refit diagrams.", panelTop + 72);
         drawDescription(graphics, scriptAddonPresent
                 ? "Fuse caps, pre-baked stats, and loot tiers."
-                : "Companion settings (KubeJS script addon not detected).", panelTop + 116);
+                : "Companion settings (TaCZ Innovations scripts not detected or outdated).", panelTop + 116);
 
         for (Renderable renderable : this.renderables) {
             renderable.render(graphics, mouseX, mouseY, partialTick);
