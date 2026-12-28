@@ -15,6 +15,7 @@ import net.scorevi.tacz_innovations_kbhelper.util.AttachmentDataUtilsTargetCheck
 import net.scorevi.tacz_innovations_kbhelper.util.HudOverlayTargetCheck;
 import net.scorevi.tacz_innovations_kbhelper.util.ImmutableStatTargetCheck;
 import net.scorevi.tacz_innovations_kbhelper.util.ReloadSafetyTargetCheck;
+import net.scorevi.tacz_innovations_kbhelper.util.StaleHolderTargetCheck;
 import net.scorevi.tacz_innovations_kbhelper.util.WildcardTargetCheck;
 import org.slf4j.Logger;
 
@@ -42,6 +43,7 @@ public class TaczInnovationsKBHelper {
         event.enqueueWork(() -> {
             AttachmentDataUtilsTargetCheck.verifyTarget(LOGGER);
             ReloadSafetyTargetCheck.verifyTarget(LOGGER);
+            StaleHolderTargetCheck.verifyTargets(LOGGER);
             ImmutableStatTargetCheck.verifyTargets(LOGGER);
             HudOverlayTargetCheck.verifyTarget(LOGGER);
             WildcardTargetCheck.verifyTargets(LOGGER);
