@@ -40,15 +40,15 @@ The bundled TaCZ Innovations archive includes everything:
 
 ```text
 mods/
-â””â”€ tacz_innovations_kbhelper-0.2.31.jar
+- tacz_innovations_kbhelper-0.2.31.jar
 kubejs/
-â””â”€ server_scripts/
-   â””â”€ [TaCZ Innovations]/
-      â”œâ”€ tacz_core.js
-      â”œâ”€ tacz_mob_ammo_drops.js
-      â”œâ”€ tacz_ammo_fusion.js
-      â””â”€ tacz_compats/
-         â””â”€ tacz_ali_compat.js
+- server_scripts/
+   - [TaCZ Innovations]/
+      - tacz_core.js
+      - tacz_mob_ammo_drops.js
+      - tacz_ammo_fusion.js
+      - tacz_compats/
+         - tacz_ali_compat.js
 INSTALL.txt
 ```
 
