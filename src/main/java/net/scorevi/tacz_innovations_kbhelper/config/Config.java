@@ -8,6 +8,7 @@ import net.scorevi.tacz_innovations_kbhelper.core.TierLabelRules;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 
 public final class Config {
 
@@ -194,6 +195,44 @@ public final class Config {
         } catch (Throwable t) {
             return null;
         }
+    }
+
+    public static Object readSavedValue(ModConfigSpec.ConfigValue<?> configValue, Object fallback) {
+        if (configValue == null) {
+            return fallback;
+        }
+        if (specLoaded()) {
+            try {
+                Object value = configValue.get();
+                if (value != null) {
+                    return value;
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        ServerConfigFileReader.Snapshot snapshot = getFallbackSnapshot();
+        if (snapshot == null) {
+            return fallback;
+        }
+        List<String> path = configValue.getPath();
+        if (path == null || path.isEmpty()) {
+            return fallback;
+        }
+        String section = path.size() > 1 ? String.join(".", path.subList(0, path.size() - 1)) : "";
+        String key = path.get(path.size() - 1);
+        if (fallback instanceof Boolean b) {
+            return snapshot.getBoolean(section, key, b);
+        }
+        if (fallback instanceof Integer i) {
+            return snapshot.getInt(section, key, i);
+        }
+        if (fallback instanceof Double d) {
+            return snapshot.getDouble(section, key, d);
+        }
+        if (fallback instanceof String s) {
+            return snapshot.getString(section, key, s);
+        }
+        return fallback;
     }
 
     public static boolean isAmmoCapacityBonusEnabled() {

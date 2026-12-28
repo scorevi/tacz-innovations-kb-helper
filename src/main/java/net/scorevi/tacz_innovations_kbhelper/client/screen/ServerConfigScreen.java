@@ -162,15 +162,19 @@ public class ServerConfigScreen extends Screen {
 
     private void layoutDebugContent(int mainWidth, int footerTop, int footerHeight) {
         List<FormattedCharSequence> wrapped = ScreenUi.wrap(this.font,
-                "Force-rebuilds the wildcard addon loot table for this world using the saved server config. "
+                "Force-rebuilds the wildcard addon loot table for this world using the saved server config (single-player only). "
                         + "Takes ~10-15s (expect a brief freeze). New loot updates immediately; existing guns keep their serials.",
                 Math.max(20, mainWidth - 24));
         int debugStartY = panelTop + CONTENT_TOP + 34;
         int maxDebugLines = Math.max(1, (notesTop - debugStartY - 4) / NOTE_LINE_HEIGHT);
         debugLines.addAll(wrapped.subList(0, Math.min(wrapped.size(), maxDebugLines)));
 
+        boolean integratedServer = this.minecraft != null && this.minecraft.hasSingleplayerServer();
         int buttonWidth = Math.min(170, Math.max(80, mainWidth - 24));
         Button rebuild = Button.builder(Component.literal(ScreenUi.fitText(this.font, "Rebuild Wildcard Loot", buttonWidth - 8)), button -> {
+            if (!integratedServer) {
+                return;
+            }
             try {
                 WildcardContainerInjector.requestWildcardRebuild();
             } catch (Throwable ignored) {
@@ -180,9 +184,10 @@ public class ServerConfigScreen extends Screen {
                         Component.literal("Wildcard loot rebuild requested (~10-15s freeze)."), false);
             }
         }).bounds(mainLeft + (mainWidth - buttonWidth) / 2, panelTop + CONTENT_TOP + 6, buttonWidth, 20).build();
-        rebuild.active = loaded && this.minecraft != null && this.minecraft.player != null;
-        rebuild.setTooltip(Tooltip.create(Component.literal(
-                "Forces a full wildcard loot rebuild now (~10-15s freeze). Requires a loaded world.")));
+        rebuild.active = loaded && this.minecraft != null && this.minecraft.player != null && integratedServer;
+        rebuild.setTooltip(Tooltip.create(Component.literal(integratedServer
+                ? "Forces a full wildcard loot rebuild now (~10-15s freeze). Requires a loaded world."
+                : "Wildcard loot rebuild is only available in single-player (integrated server) sessions.")));
         addRenderableWidget(rebuild);
 
         int doneWidth = Math.min(80, Math.max(48, mainWidth - 12));

@@ -138,16 +138,7 @@ public final class ServerConfigCatalog {
     }
 
     public static Object readValue(Entry entry) {
-        if (Config.SPEC != null && Config.SPEC.isLoaded()) {
-            try {
-                Object value = entry.value().get();
-                if (value != null) {
-                    return value;
-                }
-            } catch (Throwable ignored) {
-            }
-        }
-        return entry.defaultValue();
+        return Config.readSavedValue(entry.value(), entry.defaultValue());
     }
 
     public static boolean isLootAffecting(Entry entry) {

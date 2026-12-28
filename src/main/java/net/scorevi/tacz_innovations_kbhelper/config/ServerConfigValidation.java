@@ -14,22 +14,23 @@ public final class ServerConfigValidation {
         return path != null && !path.isEmpty() && "markerPrefix".equals(path.get(path.size() - 1));
     }
 
-    public static boolean isNameSuffixPath(List<String> path) {
-        return path != null && !path.isEmpty() && "nameSuffix".equals(path.get(path.size() - 1));
-    }
-
-    public static boolean isTierLabelPath(List<String> path) {
-        return isMarkerPrefixPath(path) || isNameSuffixPath(path);
-    }
-
     public static String labelConstraintHint(List<String> path) {
         if (isMarkerPrefixPath(path)) {
             return "1-16 characters, no spaces";
         }
-        if (isNameSuffixPath(path)) {
-            return "1-16 characters";
-        }
         return "";
+    }
+
+    public static String valueHintSuffix(List<String> path) {
+        if (path == null || path.isEmpty()) {
+            return "";
+        }
+        return switch (path.get(path.size() - 1)) {
+            case "maxMagazineCapacityBonusPercent", "maxReloadTimeReduction", "maxBoltTimeReduction",
+                 "maxSprintTimeReduction", "maxDrawTimeReduction", "bonusPercentMin", "bonusPercentMax",
+                 "chance" -> "(fraction: 0.35 = 35%)";
+            default -> "";
+        };
     }
 
     public static Object validateAndNormalize(ModConfigSpec.ConfigValue<?> configValue, Object candidate) {
@@ -72,18 +73,14 @@ public final class ServerConfigValidation {
                 throw new IllegalArgumentException("Value must be text.");
             }
             List<String> path = configValue.getPath();
-            if (isTierLabelPath(path)) {
+            if (isMarkerPrefixPath(path)) {
                 String raw = (String) candidate;
                 if (!raw.equals(raw.trim())) {
                     throw new IllegalArgumentException("Remove leading or trailing spaces.");
                 }
-                String normalizedLabel = isMarkerPrefixPath(path)
-                        ? TierLabelRules.normalizePrefix(raw)
-                        : TierLabelRules.normalizeSuffix(raw);
+                String normalizedLabel = TierLabelRules.normalizePrefix(raw);
                 if (normalizedLabel == null) {
-                    throw new IllegalArgumentException(isMarkerPrefixPath(path)
-                            ? "Use 1-16 characters with no spaces or control characters."
-                            : "Use 1-16 characters with no control characters.");
+                    throw new IllegalArgumentException("Use 1-16 characters with no spaces or control characters.");
                 }
                 normalized = normalizedLabel;
             }
