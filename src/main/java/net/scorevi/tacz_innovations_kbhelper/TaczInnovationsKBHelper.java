@@ -6,6 +6,8 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.fml.loading.FMLEnvironment;
+import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
+import net.scorevi.tacz_innovations_kbhelper.client.GltSlotBorderLayer;
 import net.scorevi.tacz_innovations_kbhelper.client.screen.ClientConfigScreenRegistrar;
 import net.scorevi.tacz_innovations_kbhelper.config.ClientConfig;
 import net.scorevi.tacz_innovations_kbhelper.config.Config;
@@ -30,6 +32,7 @@ public class TaczInnovationsKBHelper {
         modContainer.registerConfig(ModConfig.Type.CLIENT, ClientConfig.SPEC);
         if (FMLEnvironment.dist.isClient()) {
             ClientConfigScreenRegistrar.register(modContainer);
+            modContainer.getEventBus().addListener(RegisterGuiLayersEvent.class, GltSlotBorderLayer::registerGuiLayers);
         }
         modContainer.getEventBus().addListener(FMLCommonSetupEvent.class, this::onCommonSetup);
         LOGGER.info("TaCZ Innovations KB Helper initializing");
