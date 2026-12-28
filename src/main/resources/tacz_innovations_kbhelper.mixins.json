@@ -9,7 +9,7 @@
                    "LivingEntityAimMixin",
                    "LivingEntityDrawGunMixin",
                    "ModernKineticGunItemMixin",
-                    "HolderRegistryCodecMixin",
+                    "EnchantmentHolderCodecMixin",
                     "HolderReferenceMixin",
                     "LootTableWildcardMixin",
                     "LootTableIdHolderMixin",
