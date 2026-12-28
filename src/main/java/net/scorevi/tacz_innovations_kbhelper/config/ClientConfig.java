@@ -79,9 +79,9 @@ public final class ClientConfig {
                 .define(ENABLE_HUD_READABILITY_TWEAKS_KEY, false);
         REBASE_REFIT_DIAGRAM_DELTAS = builder
                 .comment("Refit diagram: shows the gun total without Kitbash bonuses as the base bar, and shows only the Kitbash fusion/tier change as the delta.")
-                .comment("Client-only display change; does not alter gun stats or game data. Default is true.")
+                .comment("Client-only display change; does not alter gun stats or game data. Default is false.")
                 .comment(LIVE_RELOAD_NOTE)
-                .define(REBASE_REFIT_DIAGRAM_DELTAS_KEY, true);
+                .define(REBASE_REFIT_DIAGRAM_DELTAS_KEY, false);
         HUD_FORCE_TEXT_SHADOW = builder
                 .comment("HUD tweak: forces a drop shadow behind the current-ammo and reserve-ammo numbers.")
                 .comment("TaCZ draws these numbers without a shadow, which makes them hard to read on bright backgrounds.")
@@ -219,7 +219,7 @@ public final class ClientConfig {
             }
         }
         if (SPEC == null || !SPEC.isLoaded()) {
-            return true;
+            return false;
         }
         return REBASE_REFIT_DIAGRAM_DELTAS.get();
     }
@@ -440,7 +440,7 @@ public final class ClientConfig {
 
     public static void resetHudDefaults() {
         setHudReadabilityTweaks(false);
-        setRebaseRefitDiagramDeltas(true);
+        setRebaseRefitDiagramDeltas(false);
         setHudForceTextShadow(true);
         setHudDrawBackdrop(true);
         setHudBackdropColor(HudPalette.DEFAULT_BACKDROP_COLOR);
