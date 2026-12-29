@@ -4,7 +4,7 @@
 
 The **required** companion mod for **TaCZ Innovations** on Minecraft 1.21.1 / NeoForge 21.1.x.
 
-It provides fusion stat upgrades, capacity and handling bonuses, tiered loot, anvil hints, HUD readability options, responsive settings screens, enchantment stability fixes, and the runtime hooks the TaCZ Innovations script addon depends on. The script addon performs a contract-version startup check (`CompanionContract` API v1, current release `0.2.32`) and disables itself with one clear error if this mod is missing or outdated.
+It provides fusion stat upgrades, capacity and handling bonuses, tiered loot, anvil hints, HUD readability options, responsive settings screens, enchantment stability fixes, and the runtime hooks the TaCZ Innovations script addon depends on. The script addon performs a contract-version startup check (`CompanionContract` API v1, current release `0.2.33`) and disables itself with one clear error if this mod is missing or outdated.
 
 When this mod is installed without the script addon (or with outdated scripts), script-only settings sections are hidden automatically, stored values remain preserved, companion-only settings remain usable (including the Slot Borders tab, which shows a note that new tiered items will not be generated), and a single info log reports the state.
 
@@ -42,7 +42,7 @@ The bundled TaCZ Innovations archive includes everything:
 
 ```text
 mods/
-- tacz_innovations_kbhelper-0.2.32.jar
+- tacz_innovations_kbhelper-0.2.33.jar
 kubejs/
 - server_scripts/
    - [TaCZ Innovations]/
