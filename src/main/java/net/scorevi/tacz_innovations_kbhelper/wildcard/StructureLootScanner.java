@@ -40,6 +40,8 @@ public final class StructureLootScanner {
     private static final Logger LOGGER = LoggerFactory.getLogger("tacz_innovations_kbhelper");
     private static final long MAX_TEMPLATE_NBT_BYTES = 64L * 1024L * 1024L;
     private static final long SCAN_TIMEOUT_SECONDS = 120L;
+    private static final int MAX_LOGGED_FAILURES = 10;
+    private static final int MAX_FAILURE_MESSAGE_LENGTH = 160;
     private static final String[] CONTAINER_KEYWORDS = {"chest", "barrel", "crate", "shulker", "stash", "supply"};
     private static final ConcurrentHashMap<String, Boolean> CONTAINER_BLOCK_CACHE = new ConcurrentHashMap<>();
     private static volatile List<BlockEntityType<?>> blockEntityTypes;
@@ -70,6 +72,7 @@ public final class StructureLootScanner {
         }
 
         Set<String> tables = ConcurrentHashMap.newKeySet();
+        List<String> failures = Collections.synchronizedList(new ArrayList<>());
         AtomicInteger failed = new AtomicInteger();
         int totalTasks = templateResources.size() + worldgenResources.size();
         int threads = Math.max(2, Math.min(12, Runtime.getRuntime().availableProcessors()));
@@ -80,23 +83,27 @@ public final class StructureLootScanner {
         });
         boolean completed = false;
         try {
-            for (Resource resource : templateResources.values()) {
+            for (Map.Entry<ResourceLocation, Resource> entry : templateResources.entrySet()) {
+                String resourceId = entry.getKey().toString();
+                Resource resource = entry.getValue();
                 pool.execute(() -> {
                     try (InputStream in = resource.open()) {
                         CompoundTag root = NbtIo.readCompressed(in, NbtAccounter.create(MAX_TEMPLATE_NBT_BYTES));
                         extractTemplate(root, tables);
                     } catch (Throwable t) {
-                        failed.incrementAndGet();
+                        recordFailure(failures, failed, resourceId, t);
                     }
                 });
             }
-            for (Resource resource : worldgenResources.values()) {
+            for (Map.Entry<ResourceLocation, Resource> entry : worldgenResources.entrySet()) {
+                String resourceId = entry.getKey().toString();
+                Resource resource = entry.getValue();
                 pool.execute(() -> {
                     try (InputStream in = resource.open()) {
                         JsonElement root = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8));
                         extractWorldgenJson(root, tables);
                     } catch (Throwable t) {
-                        failed.incrementAndGet();
+                        recordFailure(failures, failed, resourceId, t);
                     }
                 });
             }
@@ -111,15 +118,46 @@ public final class StructureLootScanner {
             LOGGER.warn("[tacz_wildcard] Structure scan did not finish within {} seconds; returning no result for fallback.", SCAN_TIMEOUT_SECONDS);
             return null;
         }
-        int failedCount = failed.get();
-        if (failedCount > 0) {
-            LOGGER.warn("[tacz_wildcard] Structure scan failed on {} of {} resources; returning no result for fallback.",
-                    failedCount, totalTasks);
-            return null;
-        }
         List<String> result = new ArrayList<>(tables);
         Collections.sort(result);
+        int failedCount = failed.get();
+        if (failedCount > 0) {
+            int readable = totalTasks - failedCount;
+            if (readable <= 0) {
+                LOGGER.warn("[tacz_wildcard] Structure scan failed on all {} resources ({}); returning no result for fallback.",
+                        totalTasks, summarizeFailures(failures));
+                return null;
+            }
+            LOGGER.warn("[tacz_wildcard] Structure scan skipped {} of {} unreadable resources; continuing with partial coverage ({} container tables). Skipped: {}",
+                    failedCount, totalTasks, result.size(), summarizeFailures(failures));
+        }
         return result;
+    }
+
+    private static void recordFailure(List<String> failures, AtomicInteger failed, String resourceId, Throwable t) {
+        failed.incrementAndGet();
+        try {
+            if (failures.size() < MAX_LOGGED_FAILURES) {
+                String message = t.getMessage();
+                if (message != null && message.length() > MAX_FAILURE_MESSAGE_LENGTH) {
+                    message = message.substring(0, MAX_FAILURE_MESSAGE_LENGTH) + "...";
+                }
+                String reason = t.getClass().getSimpleName() + (message != null ? ": " + message : "");
+                failures.add(resourceId + " (" + reason + ")");
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static String summarizeFailures(List<String> failures) {
+        try {
+            synchronized (failures) {
+                if (failures.isEmpty()) return "<details unavailable>";
+                return String.join("; ", failures);
+            }
+        } catch (Throwable ignored) {
+            return "<details unavailable>";
+        }
     }
 
     private static void extractTemplate(CompoundTag root, Set<String> out) {
