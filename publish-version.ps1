@@ -8,11 +8,22 @@ Set-Location -LiteralPath $repoRoot
 
 function Invoke-Git {
     param([string[]]$GitArgs)
-    $out = & git @GitArgs 2>&1
+    $prev = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try { $out = & git @GitArgs 2>&1 } finally { $ErrorActionPreference = $prev }
     if ($LASTEXITCODE -ne 0) {
-        throw ("git " + ($GitArgs -join ' ') + " failed: " + (($out | Out-String).Trim()))
+        $text = ($out | ForEach-Object { [string]$_ }) -join "`n"
+        throw ("git " + ($GitArgs -join ' ') + " failed: " + $text.Trim())
     }
-    return (($out | Out-String).Trim())
+    return (($out | ForEach-Object { [string]$_ }) -join "`n").Trim()
+}
+
+function Test-Git {
+    param([string[]]$GitArgs)
+    $prev = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try { & git @GitArgs *> $null } finally { $ErrorActionPreference = $prev }
+    return ($LASTEXITCODE -eq 0)
 }
 
 $modVersion = ''
@@ -32,7 +43,7 @@ if (-not $origBranch -or $origBranch -eq 'HEAD') {
     throw "publish-version: detached HEAD; check out a branch before publishing $targetBranch"
 }
 
-$dirty = @(& git status --porcelain --untracked-files=no | Where-Object { $_ -and $_.Trim() })
+$dirty = @(Invoke-Git @('status', '--porcelain', '--untracked-files=no') -split "`n" | Where-Object { $_ -and $_.Trim() })
 $workingBranch = $origBranch
 
 if ($dirty.Count -gt 0) {
@@ -43,13 +54,10 @@ if ($dirty.Count -gt 0) {
     Invoke-Git @('add', '-u') | Out-Null
     Invoke-Git @('commit', '-m', "chore: update to $targetBranch") | Out-Null
 } elseif ($origBranch -ne $targetBranch) {
-    & git show-ref --verify --quiet "refs/heads/$targetBranch"
-    $branchExists = ($LASTEXITCODE -eq 0)
-    if ($branchExists) {
+    if (Test-Git @('show-ref', '--verify', '--quiet', "refs/heads/$targetBranch")) {
         Invoke-Git @('checkout', $targetBranch) | Out-Null
         $workingBranch = $targetBranch
-        & git merge --ff-only $origBranch 2>&1 | Out-Null
-        if ($LASTEXITCODE -ne 0) {
+        if (-not (Test-Git @('merge', '--ff-only', $origBranch))) {
             throw "publish-version: cannot fast-forward $targetBranch to $origBranch"
         }
     } else {
@@ -68,19 +76,13 @@ Write-Host "publish-version: pushed branch $workingBranch"
 
 if ($workingBranch -ne 'master') {
     Invoke-Git @('checkout', 'master') | Out-Null
-    & git merge --ff-only $workingBranch 2>&1 | Out-Null
-    if ($LASTEXITCODE -ne 0) {
-        & git merge --no-edit $workingBranch 2>&1 | Out-Null
-        if ($LASTEXITCODE -ne 0) {
-            throw "publish-version: $workingBranch was pushed, but merging into master failed"
-        }
+    if (-not (Test-Git @('merge', '--ff-only', $workingBranch))) {
+        Invoke-Git @('merge', '--no-edit', $workingBranch) | Out-Null
     }
     Invoke-Git @('push', 'origin', 'master') | Out-Null
     Write-Host 'publish-version: updated and pushed master'
 }
 
 if ($origBranch -ne 'master' -and $origBranch -ne $workingBranch) {
-    try {
-        & git checkout $origBranch 2>&1 | Out-Null
-    } catch { }
+    try { Invoke-Git @('checkout', $origBranch) | Out-Null } catch { }
 }
