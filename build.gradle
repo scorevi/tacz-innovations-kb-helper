@@ -138,6 +138,18 @@ tasks.register('deployToPrism', Copy) {
     rename { 'tacz-innovations-kb-helper-dev.jar' }
 }
 
+tasks.register('publishVersionBranch', Exec) {
+    group = 'publishing'
+    description = 'Creates and pushes the v<mod_version> branch, then merges it into master.'
+    workingDir projectDir
+    commandLine 'powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', file('publish-version.ps1').absolutePath
+    onlyIf { System.getenv('SKIP_GIT_PUBLISH') != '1' }
+}
+
+tasks.named('build') {
+    finalizedBy tasks.named('publishVersionBranch')
+}
+
 // This block of code expands all declared replace properties in the specified resource targets.
 // A missing property will result in an error. Properties are expanded using ${} Groovy notation.
 var generateModMetadata = tasks.register("generateModMetadata", ProcessResources) {
