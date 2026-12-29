@@ -128,9 +128,9 @@ public final class ClientConfig {
                 .define(HUD_SEPARATOR_COLOR_KEY, "#FFFFFF");
         GLT_SLOT_BORDER_ENABLED = builder
                 .comment("Slot borders: draws a colored border around container/inventory slots and the HUD hotbar for tiered loot guns or attachments.")
-                .comment("Client-only visual change; does not alter game data. Default is false.")
+                .comment("Client-only visual change; does not alter game data. Default is true.")
                 .comment(LIVE_RELOAD_NOTE)
-                .define(GLT_SLOT_BORDER_ENABLED_KEY, false);
+                .define(GLT_SLOT_BORDER_ENABLED_KEY, true);
         GLT_UF_GUN_BORDER_COLOR = builder
                 .comment("Slot borders: color for UF gun slots. Format: #RRGGBB or #AARRGGBB. Default is #FF55FFFF (aqua).")
                 .comment(LIVE_RELOAD_NOTE)
