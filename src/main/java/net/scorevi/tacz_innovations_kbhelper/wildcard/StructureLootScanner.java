@@ -38,11 +38,11 @@ import org.slf4j.LoggerFactory;
 
 public final class StructureLootScanner {
     private static final Logger LOGGER = LoggerFactory.getLogger("tacz_innovations_kbhelper");
-    private static final long MAX_TEMPLATE_NBT_BYTES = 64L * 1024L * 1024L;
+    private static final long MAX_TEMPLATE_NBT_BYTES = 512L * 1024L * 1024L;
     private static final long SCAN_TIMEOUT_SECONDS = 120L;
     private static final int MAX_LOGGED_FAILURES = 10;
     private static final int MAX_FAILURE_MESSAGE_LENGTH = 160;
-    private static final String[] CONTAINER_KEYWORDS = {"chest", "barrel", "crate", "shulker", "stash", "supply"};
+    private static final String[] CONTAINER_KEYWORDS = { "chest", "barrel", "crate", "shulker", "stash", "supply" };
     private static final ConcurrentHashMap<String, Boolean> CONTAINER_BLOCK_CACHE = new ConcurrentHashMap<>();
     private static volatile List<BlockEntityType<?>> blockEntityTypes;
 
@@ -50,7 +50,8 @@ public final class StructureLootScanner {
     }
 
     public static List<String> scan(ResourceManager resourceManager) {
-        if (resourceManager == null) return null;
+        if (resourceManager == null)
+            return null;
         Map<ResourceLocation, Resource> templateResources;
         Map<ResourceLocation, Resource> worldgenResources;
         boolean worldgenListingFailed = false;
@@ -65,7 +66,8 @@ public final class StructureLootScanner {
         } catch (Throwable t) {
             worldgenListingFailed = true;
             worldgenResources = Collections.emptyMap();
-            LOGGER.warn("[tacz_wildcard] Worldgen listing failed (continuing with structure templates): {}", t.toString());
+            LOGGER.warn("[tacz_wildcard] Worldgen listing failed (continuing with structure templates): {}",
+                    t.toString());
         }
         if (templateResources.isEmpty() && worldgenResources.isEmpty()) {
             return worldgenListingFailed ? null : Collections.emptyList();
@@ -115,7 +117,9 @@ public final class StructureLootScanner {
             pool.shutdownNow();
         }
         if (!completed) {
-            LOGGER.warn("[tacz_wildcard] Structure scan did not finish within {} seconds; returning no result for fallback.", SCAN_TIMEOUT_SECONDS);
+            LOGGER.warn(
+                    "[tacz_wildcard] Structure scan did not finish within {} seconds; returning no result for fallback.",
+                    SCAN_TIMEOUT_SECONDS);
             return null;
         }
         List<String> result = new ArrayList<>(tables);
@@ -124,11 +128,13 @@ public final class StructureLootScanner {
         if (failedCount > 0) {
             int readable = totalTasks - failedCount;
             if (readable <= 0) {
-                LOGGER.warn("[tacz_wildcard] Structure scan failed on all {} resources ({}); returning no result for fallback.",
+                LOGGER.warn(
+                        "[tacz_wildcard] Structure scan failed on all {} resources ({}); returning no result for fallback.",
                         totalTasks, summarizeFailures(failures));
                 return null;
             }
-            LOGGER.warn("[tacz_wildcard] Structure scan skipped {} of {} unreadable resources; continuing with partial coverage ({} container tables). Skipped: {}",
+            LOGGER.warn(
+                    "[tacz_wildcard] Structure scan skipped {} of {} unreadable resources; continuing with partial coverage ({} container tables). Skipped: {}",
                     failedCount, totalTasks, result.size(), summarizeFailures(failures));
         }
         return result;
@@ -152,7 +158,8 @@ public final class StructureLootScanner {
     private static String summarizeFailures(List<String> failures) {
         try {
             synchronized (failures) {
-                if (failures.isEmpty()) return "<details unavailable>";
+                if (failures.isEmpty())
+                    return "<details unavailable>";
                 return String.join("; ", failures);
             }
         } catch (Throwable ignored) {
@@ -161,7 +168,8 @@ public final class StructureLootScanner {
     }
 
     private static void extractTemplate(CompoundTag root, Set<String> out) {
-        if (root == null) return;
+        if (root == null)
+            return;
         List<List<String>> palettes = new ArrayList<>();
         ListTag palettesTag = root.getList("palettes", 9);
         if (!palettesTag.isEmpty()) {
@@ -170,20 +178,26 @@ public final class StructureLootScanner {
             }
         } else {
             ListTag single = root.getList("palette", 10);
-            if (!single.isEmpty()) palettes.add(readPaletteNames(single));
+            if (!single.isEmpty())
+                palettes.add(readPaletteNames(single));
         }
-        if (palettes.isEmpty()) return;
+        if (palettes.isEmpty())
+            return;
 
         ListTag blocks = root.getList("blocks", 10);
-        if (blocks.isEmpty()) return;
+        if (blocks.isEmpty())
+            return;
         for (int i = 0; i < blocks.size(); i++) {
             CompoundTag blockEntry = blocks.getCompound(i);
-            if (!blockEntry.contains("state", 3)) continue;
+            if (!blockEntry.contains("state", 3))
+                continue;
             CompoundTag nbt = blockEntry.getCompound("nbt");
             String lootTable = nbt.getString("LootTable");
-            if (lootTable == null || lootTable.isEmpty()) continue;
+            if (lootTable == null || lootTable.isEmpty())
+                continue;
             int stateIndex = blockEntry.getInt("state");
-            if (stateIndex < 0) continue;
+            if (stateIndex < 0)
+                continue;
             for (List<String> names : palettes) {
                 if (stateIndex < names.size() && isContainerBlock(names.get(stateIndex))) {
                     out.add(normalizeLootTableId(lootTable));
@@ -194,7 +208,8 @@ public final class StructureLootScanner {
     }
 
     private static void extractWorldgenJson(JsonElement element, Set<String> out) {
-        if (element == null) return;
+        if (element == null)
+            return;
         if (element.isJsonObject()) {
             JsonObject obj = element.getAsJsonObject();
             if (obj.has("block_entity_modifier") && obj.get("block_entity_modifier").isJsonObject()) {
@@ -210,10 +225,12 @@ public final class StructureLootScanner {
             if (obj.has("loot_table_mapping") && obj.get("loot_table_mapping").isJsonObject()) {
                 for (Map.Entry<String, JsonElement> mapping : obj.getAsJsonObject("loot_table_mapping").entrySet()) {
                     String key = mapping.getKey();
-                    if (key != null && !key.isEmpty()) out.add(normalizeLootTableId(key));
+                    if (key != null && !key.isEmpty())
+                        out.add(normalizeLootTableId(key));
                     if (mapping.getValue() != null && mapping.getValue().isJsonPrimitive()) {
                         String value = mapping.getValue().getAsString();
-                        if (value != null && !value.isEmpty()) out.add(normalizeLootTableId(value));
+                        if (value != null && !value.isEmpty())
+                            out.add(normalizeLootTableId(value));
                     }
                 }
             }
@@ -235,10 +252,11 @@ public final class StructureLootScanner {
     }
 
     private static boolean hasContainerBlockState(JsonObject obj) {
-        for (String field : new String[]{"output_state", "loot_container", "block", "state"}) {
+        for (String field : new String[] { "output_state", "loot_container", "block", "state" }) {
             if (obj.has(field)) {
                 String name = findBlockStateName(obj.get(field));
-                if (name != null && isContainerBlock(name)) return true;
+                if (name != null && isContainerBlock(name))
+                    return true;
             }
         }
         String directName = getString(obj, "Name");
@@ -246,27 +264,32 @@ public final class StructureLootScanner {
     }
 
     private static String findBlockStateName(JsonElement element) {
-        if (element == null) return null;
+        if (element == null)
+            return null;
         if (element.isJsonObject()) {
             JsonObject obj = element.getAsJsonObject();
-            if (obj.has("Name") && obj.get("Name").isJsonPrimitive()) return obj.get("Name").getAsString();
-            for (String field : new String[]{"state", "block", "loot_container", "output_state"}) {
+            if (obj.has("Name") && obj.get("Name").isJsonPrimitive())
+                return obj.get("Name").getAsString();
+            for (String field : new String[] { "state", "block", "loot_container", "output_state" }) {
                 if (obj.has(field)) {
                     String name = findBlockStateName(obj.get(field));
-                    if (name != null) return name;
+                    if (name != null)
+                        return name;
                 }
             }
         } else if (element.isJsonArray()) {
             for (JsonElement child : element.getAsJsonArray()) {
                 String name = findBlockStateName(child);
-                if (name != null) return name;
+                if (name != null)
+                    return name;
             }
         }
         return null;
     }
 
     private static String getString(JsonObject obj, String key) {
-        if (obj == null || !obj.has(key)) return null;
+        if (obj == null || !obj.has(key))
+            return null;
         JsonElement value = obj.get(key);
         return value != null && value.isJsonPrimitive() ? value.getAsString() : null;
     }
@@ -281,27 +304,33 @@ public final class StructureLootScanner {
     }
 
     private static String normalizeLootTableId(String raw) {
-        if (raw == null) return "";
+        if (raw == null)
+            return "";
         String trimmed = raw.trim();
-        if (trimmed.isEmpty()) return "";
+        if (trimmed.isEmpty())
+            return "";
         return trimmed.indexOf(':') < 0 ? "minecraft:" + trimmed : trimmed;
     }
 
     private static boolean isContainerBlock(String blockId) {
-        if (blockId == null || blockId.isEmpty()) return false;
+        if (blockId == null || blockId.isEmpty())
+            return false;
         return CONTAINER_BLOCK_CACHE.computeIfAbsent(blockId, StructureLootScanner::resolveContainerBlock);
     }
 
     private static boolean resolveContainerBlock(String blockId) {
         try {
             ResourceLocation rl = ResourceLocation.tryParse(blockId);
-            if (rl == null) return false;
+            if (rl == null)
+                return false;
             String path = rl.getPath();
             for (String keyword : CONTAINER_KEYWORDS) {
-                if (path.contains(keyword)) return true;
+                if (path.contains(keyword))
+                    return true;
             }
             var block = BuiltInRegistries.BLOCK.get(rl);
-            if (block == null) return false;
+            if (block == null)
+                return false;
             BlockState state = block.defaultBlockState();
             for (BlockEntityType<?> type : getBlockEntityTypes()) {
                 try {
@@ -323,14 +352,17 @@ public final class StructureLootScanner {
 
     private static List<BlockEntityType<?>> getBlockEntityTypes() {
         List<BlockEntityType<?>> types = blockEntityTypes;
-        if (types != null) return types;
+        if (types != null)
+            return types;
         synchronized (StructureLootScanner.class) {
             types = blockEntityTypes;
-            if (types != null) return types;
+            if (types != null)
+                return types;
             List<BlockEntityType<?>> collected = new ArrayList<>();
             try {
                 for (BlockEntityType<?> type : BuiltInRegistries.BLOCK_ENTITY_TYPE) {
-                    if (type != null) collected.add(type);
+                    if (type != null)
+                        collected.add(type);
                 }
             } catch (Throwable ignored) {
             }
